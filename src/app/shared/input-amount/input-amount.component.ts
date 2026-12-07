@@ -44,17 +44,31 @@ export class InputAmountComponent implements OnInit {
     this.inputFormControl.updateValueAndValidity({ emitEvent: false });
   }
 
-  numberOnly(event: any): boolean {
-    const charCode = event.which ? event.which : event.keyCode;
-    if (charCode === 46) {
-      const value = String(this.inputFormControl.value || '');
-      if (!(value.indexOf('.') > -1)) {
-        return true;
-      }
-      return false;
-    } else if (charCode > 31 && (charCode < 48 || charCode > 57)) {
-      return false;
+  numberOnly(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return true;
     }
-    return true;
+    const key = event.key;
+    if (
+      key === 'Backspace' ||
+      key === 'Delete' ||
+      key === 'Tab' ||
+      key === 'Enter' ||
+      key === 'ArrowLeft' ||
+      key === 'ArrowRight' ||
+      key === 'Home' ||
+      key === 'End'
+    ) {
+      return true;
+    }
+    if (key === '.') {
+      const target = event.target as HTMLInputElement | null;
+      const rawValue = target ? target.value : String(this.inputFormControl.value ?? '');
+      const start = target?.selectionStart ?? rawValue.length;
+      const end = target?.selectionEnd ?? rawValue.length;
+      const remaining = rawValue.slice(0, start) + rawValue.slice(end);
+      return !remaining.includes('.');
+    }
+    return /^[0-9]$/.test(key);
   }
 }

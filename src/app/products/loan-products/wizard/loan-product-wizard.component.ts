@@ -129,7 +129,9 @@ const REQUIRED_INTEREST_RECALCULATION_FIELDS: readonly string[] = [
  */
 const CONDITIONALLY_REQUIRED_FIELDS: readonly string[] = [
   ...REQUIRED_INTEREST_RECALCULATION_FIELDS,
-  'mandatoryGuarantee'
+  'mandatoryGuarantee',
+  'fundId',
+  'rediscountFundingRate'
 ];
 
 /**
@@ -184,11 +186,14 @@ const ACCOUNTING_REVIEW_ACCOUNTS: ReadonlyArray<{ key: string; title: string }> 
   { key: 'incomeFromGoodwillCreditInterestAccountId', title: 'Income from Goodwill Credit Interest' },
   { key: 'incomeFromGoodwillCreditFeesAccountId', title: 'Income from Goodwill Credit Fees' },
   { key: 'incomeFromGoodwillCreditPenaltyAccountId', title: 'Income from Goodwill Credit Penalty' },
+  { key: 'intermediationIncomeAccountId', title: 'Intermediation Income' },
   { key: 'writeOffAccountId', title: 'Losses written off' },
   { key: 'goodwillCreditAccountId', title: 'Expenses from Goodwill Credit' },
   { key: 'chargeOffExpenseAccountId', title: 'ChargeOff Expense' },
   { key: 'chargeOffFraudExpenseAccountId', title: 'ChargeOff Fraud Expense' },
-  { key: 'overpaymentLiabilityAccountId', title: 'Over payment liability' }
+  { key: 'rediscountInterestExpenseAccountId', title: 'Rediscount Interest Expense' },
+  { key: 'overpaymentLiabilityAccountId', title: 'Over payment liability' },
+  { key: 'rediscountLiabilityAccountId', title: 'Rediscount Liability' }
 ];
 
 @Component({
@@ -473,6 +478,13 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
    */
   get usesClassicSteps(): boolean {
     return usesClassicSteps(this.profileMode);
+  }
+
+  get isProductRediscounted(): boolean {
+    if (this.usesClassicSteps) {
+      return !!this.loanProductDetailsStep?.loanProductDetailsForm?.get('isRediscounted')?.value;
+    }
+    return !!this.form?.get('isRediscounted')?.value;
   }
 
   get isAdvancedPaymentStrategy(): boolean {
@@ -791,6 +803,13 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
           return false;
         }
 
+        if (
+          (field.key === 'fundId' || field.key === 'rediscountFundingRate') &&
+          !this.form?.get('isRediscounted')?.value
+        ) {
+          return false;
+        }
+
         if (this.isGuidedProfile && this.isCustomOnlyField(field.key) && !this.isProfileExtraVisibleField(field.key)) {
           return false;
         }
@@ -919,6 +938,12 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
         label: option.name ?? option.displayLabel ?? option.code
       }));
     }
+    if (key === 'fundId') {
+      return rawOptions.map((fund: any) => ({
+        value: fund.id,
+        label: fund.name ?? String(fund.id)
+      }));
+    }
     // `delinquencyBucketOptions` is keyed `id`/`name` (DelinquencyBucket in models/loan-product.model.ts),
     // so the generic `option.value ?? option.code` mapping below would label every bucket `undefined`.
     // Classic binds `[value]="delinquencyBucket.id"` and renders `delinquencyBucket.name`. The "None"
@@ -990,7 +1015,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
       'dueDaysForRepaymentEvent',
       'overDueDaysForRepaymentEvent',
       'enableIncomeCapitalization',
-      'enableBuydownFees'
+      'enableBuydownFees',
+      'isRediscounted',
+      'fundId',
+      'rediscountFundingRate'
     ].includes(key);
   }
 
@@ -1768,6 +1796,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
       'daysInYearCustomStrategy',
       this.isDaysInYearCustomStrategyApplicable ? [Validators.required] : []
     );
+
+    const isRediscounted = !!this.form.get('isRediscounted')?.value;
+    this.applyValidators('fundId', isRediscounted ? [Validators.required] : []);
+    this.applyValidators('rediscountFundingRate', isRediscounted ? [Validators.required] : []);
   }
 
   /**

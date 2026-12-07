@@ -376,6 +376,21 @@
             {{ 'labels.inputs.Repayment Schedule' | translate }}
           </a>
         }
+        @if (loanProductService.isLoanProduct && loanDetailsData?.isRediscounted) {
+          <a
+            mat-tab-link
+            *mifosxHasPermission="'READ_LOANREDISCOUNT'"
+            [routerLink]="['./rediscount']"
+            [queryParams]="{
+              productType: loanProductService.productType.value
+            }"
+            routerLinkActive
+            #rediscount="routerLinkActive"
+            [active]="rediscount.isActive"
+          >
+            {{ 'labels.inputs.Rediscount' | translate }}
+          </a>
+        }
         @if (loanProductService.isWorkingCapital) {
           <a
             mat-tab-link

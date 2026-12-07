@@ -459,7 +459,8 @@
       "loanNotWrittenOff": "Este préstamo no está castigado, por lo que no admite una recuperación.",
       "reversalForbidden": "No tiene permiso para reversar transacciones de Capital de Trabajo. Solicite a un administrador que realice la reversión.",
       "undoWriteOffWithRecoveries": "No se puede reversar el castigo mientras el préstamo tenga recuperaciones. Revérselas primero."
-    }
+    },
+    "validation.rediscountRateExceedsClientRate": "La tasa de fondeo por redescuento no puede exceder la tasa anual del cliente"
   },
   "labels": {
     "Mifos Reporting Plugin for Eclipse Birt": "Mifos Reporting Plugin for Eclipse Birt",
@@ -841,7 +842,13 @@
       "Disable Breach": "Deshabilitar Incumplimiento",
       "Enable Breach": "Habilitar Incumplimiento",
       "Save": "Guardar",
-      "Edit Personal Data": "Editar Datos Personales / KYC"
+      "Edit Personal Data": "Editar Datos Personales / KYC",
+      "Activate Rediscount": "Activar Redescuento",
+      "Apply Rate Change": "Aplicar Cambio de Tasa",
+      "Batch Pay": "Pago en Lote",
+      "Change Funding Rate": "Cambiar Tasa de Fondeo",
+      "Pay Installment": "Pagar Cuota",
+      "Prepay Obligation": "Abono Extraordinario"
     },
     "catalogs": {
       "% Amount": "% Monto",
@@ -1877,7 +1884,26 @@
       "Personal References (2 Family Members, 1 Acquaintance)": "Referencias personales (2 familiares, 1 conocido)",
       "Declaration of Ultimate Beneficial Owners - Legal Entities": "Declaración de beneficiarios finales - personas morales",
       "Declaration of Ultimate Beneficial Owners - Natural Persons": "Declaración de beneficiarios finales - personas físicas",
-      "Recovery": "Recuperación"
+      "Recovery": "Recuperación",
+      "Activate Rediscount Obligation": "Activar Obligación de Redescuento",
+      "Apply Batch Rate Change": "Aplicar Cambio Masivo de Tasa",
+      "Batch Pay Rediscount Obligations": "Pago en Lote de Obligaciones por Redescuento",
+      "Batch Rate Change": "Cambio Masivo de Tasa",
+      "Change Rediscount Rate": "Cambiar Tasa de Redescuento",
+      "Cutoff and Batch Pay": "Corte y Pago en Lote al Fondo",
+      "Fund Transactions": "Transacciones al Fondo",
+      "Interest Summary": "Resumen de Intereses",
+      "Mirror Schedule": "Cronograma Espejo al Fondo",
+      "Obligation Details": "Detalle de la Obligación",
+      "Pay Rediscount Installment": "Pagar Cuota al Fondo",
+      "Prepay Rediscount Obligation": "Abono Extraordinario / Liquidar Obligación",
+      "Principal Summary": "Resumen de Capital",
+      "Rate Change Preview": "Vista Previa de Cambio de Tasa",
+      "Rate History": "Historial de Tasas",
+      "Rates and Margin": "Tasas y Margen",
+      "Rediscount": "Redescuento",
+      "Rediscount Obligations": "Obligaciones por Redescuento (Tesorería)",
+      "Rediscount Obligations Remittance": "Planilla de Remesa de Obligaciones por Redescuento"
     },
     "inputs": {
       "Agreed Term Variations": "Variaciones de Términos Pactadas",
@@ -2164,8 +2190,8 @@
       "Client Trends": "Tendencias del cliente",
       "Client Type": "Tipo de cliente",
       "Client first name": "Nombre del cliente",
-      "Client last name": "Segundo apellido del cliente",
-      "Client middle name": "Primer apellido del cliente",
+      "Client last name": "Apellidos del cliente",
+      "Client middle name": "Segundo nombre del cliente",
       "Client name": "Nombre del cliente",
       "Clients": "Clientes",
       "Close Date": "Fecha de cierre",
@@ -2696,7 +2722,7 @@
       "Last Active": "Último Activo",
       "Last Active Transaction Date": "Fecha de la última transacción activa",
       "Last Loan Amount": "Monto del último Crédito",
-      "Last Name": "Segundo apellido",
+      "Last Name": "Apellidos",
       "Last Repayment": "Último reembolso",
       "Last Repayment Date": "Última fecha de pago",
       "Last name is required": "Se requiere apellido",
@@ -2819,7 +2845,7 @@
       "Meeting Start Date": "Fecha de inicio de la reunión",
       "Member Of": "Miembro de",
       "Merchant Buy down fee": "Tarifa de compra inicial del comerciante",
-      "Middle Name": "Primer apellido",
+      "Middle Name": "Segundo Nombre",
       "Migrate opening balances (Office-wise)": "Migrar saldos de apertura (en la sucursal)",
       "Min Age": "Edad mínima",
       "Minimum": "Mínimo",
@@ -3875,7 +3901,40 @@
       "From X Number": "Desde Número (X)",
       "To Y Number": "Hasta Número (Y)",
       "Overdue X Number": "Desde Días Mora (X)",
-      "Overdue Y Number": "Hasta Días Mora (Y)"
+      "Overdue Y Number": "Hasta Días Mora (Y)",
+      "Activation Mode": "Modo de Activación",
+      "Affected Installments": "Cuotas Afectadas",
+      "Client Rate": "Tasa Cliente",
+      "Current Funding Rate": "Tasa de Fondeo Actual",
+      "Cutoff Date": "Fecha de Corte",
+      "Effective From Date": "Vigente Desde",
+      "Eligible": "Elegible",
+      "Funding Rate": "Tasa de Fondeo",
+      "Include Overdue": "Incluir Vencidas",
+      "Ineligible Reason": "Motivo de Inelegibilidad",
+      "Interest Amount": "Monto de Interés",
+      "Interest Paid": "Interés Pagado",
+      "Intermediation Income": "Ingreso por Margen de Intermediación",
+      "Intermediation Margin": "Margen de Intermediación",
+      "New Funding Annual Rate": "Nueva Tasa Anual de Fondeo",
+      "No": "No",
+      "Pass Rate Change To Client": "Trasladar Cambio de Tasa al Cliente",
+      "Principal Paid": "Capital Pagado",
+      "Projected Client Rate": "Tasa Cliente Proyectada",
+      "Projected Funding Rate": "Tasa de Fondeo Proyectada",
+      "Projected Margin": "Margen Proyectado",
+      "Recalculation Strategy": "Estrategia de Recálculo",
+      "Rediscount": "Redescuento",
+      "Rediscount Funding Rate": "Tasa de Fondeo (Redescuento)",
+      "Rediscount Interest Expense": "Gasto de Intereses por Redescuento",
+      "Rediscount Liability": "Pasivo por Obligaciones de Redescuento",
+      "Rediscounted Loan Product": "Producto de Crédito Redescontado",
+      "Reduce Installment": "Reducir Cuota",
+      "Reduce Term": "Reducir Plazo",
+      "Simultaneous Rediscount Disbursement": "Desembolso Simultáneo con Redescuento",
+      "Simultaneous Rediscount Disbursement by Default": "Desembolso Simultáneo de Redescuento por Defecto",
+      "Sync Client Schedule": "Sincronizar Cronograma del Cliente",
+      "Yes": "Sí"
     },
     "links": {
       "Community": "Comunidad",
@@ -4065,6 +4124,21 @@
     "status": {
       "Active": "Activo",
       "Approved": "Aprobado",
+      "loanRediscountObligationStatus": {
+        "invalid": "Inválido",
+        "pendingActivation": "Pendiente de Activación",
+        "active": "Activo",
+        "closed": "Cerrado",
+        "cancelled": "Cancelado"
+      },
+      "loanRediscountTransactionType": {
+        "invalid": "Inválido",
+        "activation": "Activación",
+        "installmentPayment": "Pago de Cuota",
+        "prepayment": "Abono Extraordinario"
+      },
+      "SIMULTANEOUS": "Simultáneo",
+      "POST_DISBURSEMENT": "Activación Posterior",
       "Charged Off": "Cancelado",
       "Closed": "Cerrado",
       "Closed (obligations met)": "Cerrado (obligaciones cumplidas)",
@@ -4078,7 +4152,11 @@
       "Transfer in progress": "Transferencia en progreso",
       "Transfer on hold": "Transferencia en pausa",
       "Withdrawn": "Retirado",
-      "Written Off": "Castigado"
+      "Written Off": "Castigado",
+      "PENDING_ACTIVATION": "Pendiente de Activación",
+      "ACTIVE": "Activo",
+      "CLOSED": "Cerrado",
+      "OVERPAID": "Sobrepagado"
     },
     "dialogContext": {
       "A new clean period will start today": "Se abrirá un periodo nuevo y limpio a partir de hoy.",
@@ -4125,7 +4203,9 @@
       "Are you sure you want to undo the charge-off": "¿Está seguro de que desea reversar la cancelación?",
       "Restart Period from Reset Date splits the current period": "Si se activa, el periodo de incumplimiento actual se corta en la fecha de reinicio y arranca un periodo nuevo desde esa fecha.",
       "Breach evaluation will stop": "La evaluación de incumplimiento se detiene el {{date}}. Los resultados anteriores se conservan pero quedan ocultos hasta que la habilites de nuevo.",
-      "Breach evaluation will resume": "La evaluación de incumplimiento se reanuda el {{date}}. El préstamo se vuelve a evaluar a partir de esa fecha."
+      "Breach evaluation will resume": "La evaluación de incumplimiento se reanuda el {{date}}. El préstamo se vuelve a evaluar a partir de esa fecha.",
+      "Are you sure you want to apply this rate change to": "¿Está seguro de que desea aplicar este cambio de tasa a",
+      "Are you sure you want to undo this rediscount transaction": "¿Está seguro de que desea reversar esta transacción de redescuento"
     },
     "text": {
       "Select a client to convert this simulation into a loan application": "Seleccione un asociado arriba para convertir esta cotización en una solicitud de préstamo.",
@@ -5126,7 +5206,22 @@
       "the": "los",
       "items selected of": "elementos seleccionados de",
       "Recovery Completed": "Recuperación completa",
-      "Recovery Payment Description": "Registra dinero cobrado después del castigo. El préstamo sigue cerrado y su saldo sigue en cero; solo cambia el total recuperado."
+      "Recovery Payment Description": "Registra dinero cobrado después del castigo. El préstamo sigue cerrado y su saldo sigue en cero; solo cambia el total recuperado.",
+      "Amount must be greater than zero": "El monto debe ser mayor que cero",
+      "Batch payment completed": "Pago en lote completado",
+      "Batch rate change applied": "Cambio masivo de tasa aplicado",
+      "Funding rate cannot exceed current client rate": "La tasa de fondeo no puede exceder la tasa actual del cliente",
+      "Funding rate must be greater than zero": "La tasa de fondeo debe ser mayor que cero",
+      "Keep client rate and adjust intermediation margin": "Mantener tasa al cliente y ajustar margen de intermediación",
+      "Manage rediscount cutoff payments and batch rate changes": "Gestionar pagos en lote al fondo y cambios masivos de tasa",
+      "No due rediscount installments found": "No se encontraron cuotas de redescuento por pagar",
+      "No rate change preview results yet": "Aún no hay resultados de vista previa de cambio de tasa",
+      "No rediscount obligation registered for this loan yet": "Aún no hay obligación de redescuento registrada para este préstamo",
+      "Pass funding rate change to client preserving margin": "Trasladar el cambio de tasa al cliente preservando el margen",
+      "Post disbursement rediscount accounting description": "Desembolsar con recursos propios para activar el redescuento posteriormente.",
+      "RediscountOrdinaryPaymentsManagedInTreasury": "Las cuotas ordinarias mensuales al Fondo se procesan en Contabilidad → Obligaciones por Redescuento (Tesorería).",
+      "Simultaneous rediscount disbursement accounting description": "Ejecutar cruce contable directo contra la cuenta de Pasivo de Redescuento del Fondo al desembolsar.",
+      "eligible loans": "préstamos elegibles"
     },
     "permissions": {
       "actions": {

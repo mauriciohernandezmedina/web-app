@@ -351,6 +351,7 @@ export const VALUE_MAP: Record<string, Record<string, string>> = {
     'early-repayment-strategy': 'Early repayment'
   },
   canUseForTopup: { true: 'Yes', false: 'No' },
+  isRediscounted: { true: 'Yes', false: 'No' },
   isInterestRecalculationEnabled: { true: 'Enabled', false: 'Disabled' },
   allowPartialPeriodInterestCalculation: { true: 'Yes', false: 'No' },
   isEqualAmortization: { true: 'Yes', false: 'No' },
@@ -451,7 +452,17 @@ export const FORM_STEPS: FormStep[] = [
         type: 'date',
         placeholder: 'labels.placeholders.Select close date'
       },
-      { label: 'labels.inputs.Include in Customer Loan Counter', key: 'includeInBorrowerCycle', type: 'checkbox' }
+      { label: 'labels.inputs.Include in Customer Loan Counter', key: 'includeInBorrowerCycle', type: 'checkbox' },
+      { label: 'labels.inputs.Rediscounted Loan Product', key: 'isRediscounted', type: 'checkbox' },
+      { label: 'labels.inputs.Fund', key: 'fundId', type: 'select', required: true, options: [] },
+      {
+        label: 'labels.inputs.Rediscount Funding Rate',
+        key: 'rediscountFundingRate',
+        type: 'number',
+        required: true,
+        min: 0.0001,
+        decimals: 6
+      }
     ]
   },
   {
@@ -1113,6 +1124,9 @@ export const INITIAL_FORM_STATE: Record<string, string | number | boolean | null
   startDate: '',
   closeDate: '',
   includeInBorrowerCycle: false,
+  fundId: '',
+  isRediscounted: false,
+  rediscountFundingRate: null,
   currencyCode: '',
   digitsAfterDecimal: 2,
   inMultiplesOf: 1,
@@ -1401,6 +1415,7 @@ export const TEMPLATE_OPTION_SOURCES: Record<string, string> = {
   // Classic's currency step fills its dropdown from `loanProductsTemplate.currencyOptions`
   // (loan-product-currency-step.component.ts), i.e. the currencies actually configured on the tenant.
   currencyCode: 'currencyOptions',
+  fundId: 'fundOptions',
   // Classic's settings step fills its bucket dropdown from `loanProductsTemplate.delinquencyBucketOptions`
   // (loan-product-settings-step.component.ts), i.e. the buckets actually configured on the tenant.
   delinquencyBucketId: 'delinquencyBucketOptions',
@@ -3034,6 +3049,14 @@ export function buildPayload(
   keysToDelete.forEach((key) => delete merged[key]);
   if (Object.keys(allowAttributeOverrides).length > 0) {
     merged.allowAttributeOverrides = allowAttributeOverrides;
+  }
+
+  if (!merged.isRediscounted) {
+    delete merged.isRediscounted;
+    delete merged.rediscountFundingRate;
+    if (merged.fundId === '' || merged.fundId === null || merged.fundId === undefined) {
+      delete merged.fundId;
+    }
   }
 
   return merged;

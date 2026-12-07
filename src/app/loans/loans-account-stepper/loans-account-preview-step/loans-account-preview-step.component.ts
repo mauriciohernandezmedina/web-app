@@ -232,4 +232,33 @@ export class LoansAccountPreviewStepComponent extends LoanProductBaseComponent i
       this.loansAccountProductTemplate.options.nearBreachOptions?.find((b: NearBreach) => b.id === nearBreachId) || null
     );
   }
+
+  get isRediscounted(): boolean {
+    return (
+      this.loanProductService.isLoanProduct &&
+      Boolean(
+        this.loansAccountProductTemplate?.isRediscounted ||
+        this.loansAccountProductTemplate?.product?.isRediscounted ||
+        this.loansAccountTemplate?.isRediscounted
+      )
+    );
+  }
+
+  get rediscountMargin(): number | null {
+    if (!this.isRediscounted || this.loansAccount?.rediscountFundingRate == null) {
+      return null;
+    }
+    const rawRate = this.loansAccount?.interestRatePerPeriod;
+    if (rawRate == null || rawRate === '') {
+      return null;
+    }
+    const rate = Number(rawRate);
+    const freq = Number(this.loansAccount?.interestRateFrequencyType);
+    const annualRate = freq === 0 ? rate * 365 : freq === 1 ? rate * 52 : freq === 2 ? rate * 12 : rate;
+    const fundingRate = Number(this.loansAccount.rediscountFundingRate);
+    if (!Number.isFinite(annualRate) || !Number.isFinite(fundingRate)) {
+      return null;
+    }
+    return Number((annualRate - fundingRate).toFixed(4));
+  }
 }

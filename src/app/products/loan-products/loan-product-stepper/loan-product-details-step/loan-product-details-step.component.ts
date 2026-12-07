@@ -7,7 +7,8 @@
  */
 
 /** Angular Imports */
-import { ChangeDetectionStrategy, Component, OnInit, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, Input, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UntypedFormGroup, UntypedFormBuilder, Validators, UntypedFormControl } from '@angular/forms';
 import { Dates } from 'app/core/utils/dates';
 
@@ -40,6 +41,7 @@ export class LoanProductDetailsStepComponent extends LoanProductBaseComponent im
   private formBuilder = inject(UntypedFormBuilder);
   private dateUtils = inject(Dates);
   private settingsService = inject(SettingsService);
+  private destroyRef = inject(DestroyRef);
 
   @Input() loanProductsTemplate: any;
 
@@ -68,6 +70,20 @@ export class LoanProductDetailsStepComponent extends LoanProductBaseComponent im
       closeDate: this.loanProductsTemplate.closeDate && new Date(this.loanProductsTemplate.closeDate),
       includeInBorrowerCycle: this.loanProductsTemplate.includeInBorrowerCycle
     });
+
+    if (this.loanProductService.isLoanProduct) {
+      this.loanProductDetailsForm.patchValue({
+        isRediscounted: Boolean(this.loanProductsTemplate.isRediscounted),
+        rediscountFundingRate: this.loanProductsTemplate.rediscountFundingRate ?? null
+      });
+      this.syncRediscountValidators(Boolean(this.loanProductDetailsForm.get('isRediscounted')?.value));
+      this.loanProductDetailsForm
+        .get('isRediscounted')
+        ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((isRediscounted: boolean) => {
+          this.syncRediscountValidators(Boolean(isRediscounted));
+        });
+    }
   }
 
   createLoanProductDetailsForm() {
@@ -98,11 +114,31 @@ export class LoanProductDetailsStepComponent extends LoanProductBaseComponent im
 
     if (this.loanProductService.isLoanProduct) {
       this.loanProductDetailsForm.addControl('includeInBorrowerCycle', new UntypedFormControl(false));
+      this.loanProductDetailsForm.addControl('isRediscounted', new UntypedFormControl(false));
+      this.loanProductDetailsForm.addControl('rediscountFundingRate', new UntypedFormControl(null));
     }
   }
 
+  private syncRediscountValidators(isRediscounted: boolean): void {
+    const fundControl = this.loanProductDetailsForm.get('fundId');
+    const fundingRateControl = this.loanProductDetailsForm.get('rediscountFundingRate');
+    if (isRediscounted) {
+      fundControl?.setValidators([Validators.required]);
+      fundingRateControl?.setValidators([
+        Validators.required,
+        Validators.min(0.0001)
+      ]);
+    } else {
+      fundControl?.clearValidators();
+      fundingRateControl?.clearValidators();
+      fundingRateControl?.setValue(null, { emitEvent: false });
+    }
+    fundControl?.updateValueAndValidity({ emitEvent: false });
+    fundingRateControl?.updateValueAndValidity({ emitEvent: false });
+  }
+
   get loanProductDetails() {
-    const loanProductDetailsFormData = this.loanProductDetailsForm.value;
+    const loanProductDetailsFormData = { ...this.loanProductDetailsForm.value };
     const prevStartDate: Date = this.loanProductDetailsForm.value.startDate;
     const prevCloseDate: Date = this.loanProductDetailsForm.value.closeDate;
     const dateFormat = this.settingsService.dateFormat;
@@ -111,6 +147,9 @@ export class LoanProductDetailsStepComponent extends LoanProductBaseComponent im
     }
     if (loanProductDetailsFormData.closeDate instanceof Date) {
       loanProductDetailsFormData.closeDate = this.dateUtils.formatDate(prevCloseDate, dateFormat) || '';
+    }
+    if (this.loanProductService.isLoanProduct && !loanProductDetailsFormData.isRediscounted) {
+      delete loanProductDetailsFormData.rediscountFundingRate;
     }
     return loanProductDetailsFormData;
   }

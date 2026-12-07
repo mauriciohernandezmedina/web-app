@@ -19,7 +19,16 @@ import {
   inject
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { UntypedFormGroup, UntypedFormBuilder, Validators, UntypedFormControl } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormGroup,
+  UntypedFormBuilder,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+  UntypedFormControl
+} from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { LoansAccountAddCollateralDialogComponent } from 'app/loans/custom-dialog/loans-account-add-collateral-dialog/loans-account-add-collateral-dialog.component';
@@ -203,6 +212,7 @@ export class LoansAccountTermsStepComponent extends LoanProductBaseComponent imp
   nearBreachOptions: NearBreach[] = [];
   allowAttributeOverridesBreach: boolean = true;
   allowAttributeOverridesDelinquencyBucket: boolean = true;
+  private rediscountRateSubscription?: Subscription;
 
   constructor() {
     super();
@@ -234,7 +244,8 @@ export class LoansAccountTermsStepComponent extends LoanProductBaseComponent imp
    */
   ngOnChanges(changes: SimpleChanges) {
     if (this.loanProductService.isLoanProduct) {
-      if (this.loansAccountProductTemplate) {
+      const templateChanged = !!(changes['loansAccountProductTemplate'] || changes['loansAccountTemplate']);
+      if (this.loansAccountProductTemplate && templateChanged) {
         this.loansAccountTermsData = this.loansAccountProductTemplate;
         if (this.loanId != null && this.loansAccountTemplate?.accountNo) {
           this.loansAccountTermsData = this.loansAccountTemplate;
@@ -370,6 +381,7 @@ export class LoansAccountTermsStepComponent extends LoanProductBaseComponent imp
           );
         }
         this.applyPendingSimulationDraftIfPresent();
+        this.syncRediscountControls();
       }
     } else if (this.loanProductService.isWorkingCapital && this.loansAccountProductTemplate) {
       this.loansAccountTermsData = this.loansAccountProductTemplate;
@@ -553,6 +565,7 @@ export class LoansAccountTermsStepComponent extends LoanProductBaseComponent imp
         );
       }
       this.applyPendingSimulationDraftIfPresent();
+      this.syncRediscountControls();
     } else if (this.loanProductService.isWorkingCapital) {
       // Editing an existing account: read from the account-specific input, not the product
       // template — loansAccountProductTemplate is still the raw account response at this point
@@ -1126,5 +1139,126 @@ export class LoansAccountTermsStepComponent extends LoanProductBaseComponent imp
     }
     this.loansAccountTermsForm.markAsDirty();
     $event.stopPropagation();
+  }
+
+  get isRediscounted(): boolean {
+    return (
+      this.loanProductService.isLoanProduct &&
+      Boolean(
+        this.loansAccountTermsData?.isRediscounted ||
+        this.loansAccountProductTemplate?.isRediscounted ||
+        this.loansAccountTermsData?.product?.isRediscounted
+      )
+    );
+  }
+
+  get annualClientInterestRate(): number | null {
+    const rawRate = this.loansAccountTermsForm.get('interestRatePerPeriod')?.value;
+    if (rawRate === null || rawRate === undefined || rawRate === '') {
+      return null;
+    }
+    const rate = Number(rawRate);
+    if (!Number.isFinite(rate)) {
+      return null;
+    }
+    const freq = Number(this.loansAccountTermsForm.get('interestRateFrequencyType')?.value);
+    switch (freq) {
+      case 0:
+        return rate * 365;
+      case 1:
+        return rate * 52;
+      case 2:
+        return rate * 12;
+      case 3:
+      default:
+        return rate;
+    }
+  }
+
+  get rediscountMargin(): number | null {
+    if (!this.isRediscounted) {
+      return null;
+    }
+    const annualClientRate = this.annualClientInterestRate;
+    const rawFunding = this.loansAccountTermsForm.get('rediscountFundingRate')?.value;
+    if (annualClientRate === null || rawFunding === null || rawFunding === undefined || rawFunding === '') {
+      return null;
+    }
+    const fundingRate = Number(rawFunding);
+    if (!Number.isFinite(fundingRate)) {
+      return null;
+    }
+    return Number((annualClientRate - fundingRate).toFixed(4));
+  }
+
+  private rediscountMaxRateValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      if (control.value === null || control.value === undefined || control.value === '') {
+        return null;
+      }
+      const fundingRate = Number(control.value);
+      if (!Number.isFinite(fundingRate)) {
+        return null;
+      }
+      const annualClientRate = this.annualClientInterestRate;
+      if (
+        annualClientRate !== null &&
+        !this.loansAccountTermsData?.isLoanProductLinkedToFloatingRate &&
+        fundingRate > annualClientRate + 1e-9
+      ) {
+        return { exceedsClientRate: { max: annualClientRate, actual: fundingRate } };
+      }
+      return null;
+    };
+  }
+
+  private syncRediscountControls(): void {
+    this.rediscountRateSubscription?.unsubscribe();
+    this.rediscountRateSubscription = undefined;
+
+    if (!this.isRediscounted) {
+      this.loansAccountTermsForm.removeControl('rediscountFundingRate');
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const defaultRate =
+      this.loansAccountTemplate?.rediscountFundingRate ??
+      this.loansAccountTermsData?.rediscountFundingRate ??
+      this.loansAccountProductTemplate?.rediscountFundingRate ??
+      this.loanProduct?.rediscountFundingRate ??
+      null;
+    const validators = [
+      Validators.required,
+      Validators.min(0.0001),
+      this.rediscountMaxRateValidator()
+    ];
+
+    const existingControl = this.loansAccountTermsForm.get('rediscountFundingRate');
+    if (existingControl) {
+      existingControl.setValidators(validators);
+      if (existingControl.value === null || existingControl.value === undefined || existingControl.value === '') {
+        existingControl.setValue(defaultRate, { emitEvent: false });
+      }
+      existingControl.updateValueAndValidity({ emitEvent: false });
+    } else {
+      this.loansAccountTermsForm.addControl('rediscountFundingRate', new UntypedFormControl(defaultRate, validators));
+    }
+
+    const sub = new Subscription();
+    const rateControl = this.loansAccountTermsForm.get('interestRatePerPeriod');
+    const freqControl = this.loansAccountTermsForm.get('interestRateFrequencyType');
+    const revalidate = () => {
+      this.loansAccountTermsForm.get('rediscountFundingRate')?.updateValueAndValidity({ emitEvent: false });
+      this.cdr.markForCheck();
+    };
+    if (rateControl) {
+      sub.add(rateControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(revalidate));
+    }
+    if (freqControl) {
+      sub.add(freqControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(revalidate));
+    }
+    this.rediscountRateSubscription = sub;
+    this.cdr.markForCheck();
   }
 }

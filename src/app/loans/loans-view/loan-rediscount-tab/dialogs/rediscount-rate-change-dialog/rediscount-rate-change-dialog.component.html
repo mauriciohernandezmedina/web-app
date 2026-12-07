@@ -1,0 +1,90 @@
+<!--
+  Copyright since 2025 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<h1 mat-dialog-title>{{ 'labels.heading.Change Rediscount Rate' | translate }}</h1>
+
+<div mat-dialog-content>
+  <form [formGroup]="rateChangeForm" class="layout-column dialog-form">
+    <mat-form-field (click)="effectiveDatePicker.open()">
+      <mat-label>{{ 'labels.inputs.Effective From Date' | translate }}</mat-label>
+      <input
+        matInput
+        [matDatepicker]="effectiveDatePicker"
+        [max]="maxDate"
+        formControlName="effectiveFromDate"
+        required
+      />
+      <mat-datepicker-toggle matSuffix [for]="effectiveDatePicker"></mat-datepicker-toggle>
+      <mat-datepicker #effectiveDatePicker></mat-datepicker>
+      @if (rateChangeForm.controls.effectiveFromDate.hasError('required')) {
+        <mat-error>
+          {{ 'labels.inputs.Effective From Date' | translate }} {{ 'labels.commons.is' | translate }}
+          <strong>{{ 'labels.commons.required' | translate }}</strong>
+        </mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
+      <input matInput type="number" step="0.01" formControlName="newFundingAnnualRate" required />
+      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('required')) {
+        <mat-error>
+          {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+          <strong>{{ 'labels.commons.required' | translate }}</strong>
+        </mat-error>
+      }
+      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('min')) {
+        <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
+      }
+      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('exceedsClientRate')) {
+        <mat-error>{{ 'labels.text.Funding rate cannot exceed current client rate' | translate }}</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="pass-to-client-group">
+      <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
+      <mat-radio-group formControlName="passToClient" class="layout-column radio-options">
+        <mat-radio-button [value]="false">
+          {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
+        </mat-radio-button>
+        <mat-radio-button [value]="true">
+          {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
+        </mat-radio-button>
+      </mat-radio-group>
+    </div>
+
+    <div class="rate-preview-box">
+      <div class="preview-title">{{ 'labels.heading.Rate Change Preview' | translate }}</div>
+      <div class="preview-grid">
+        <div>
+          <span class="preview-label">{{ 'labels.inputs.Current Funding Rate' | translate }}:</span>
+          <strong>{{ data.currentFundingRate | number: '1.2-4' }}%</strong>
+        </div>
+        <div>
+          <span class="preview-label">{{ 'labels.inputs.New Funding Annual Rate' | translate }}:</span>
+          <strong>{{ rateChangeForm.controls.newFundingAnnualRate.value ?? 0 | number: '1.2-4' }}%</strong>
+        </div>
+        <div>
+          <span class="preview-label">{{ 'labels.inputs.Projected Client Rate' | translate }}:</span>
+          <strong class="projected-client-rate">{{ projectedClientRate | number: '1.2-4' }}%</strong>
+        </div>
+        <div>
+          <span class="preview-label">{{ 'labels.inputs.Projected Margin' | translate }}:</span>
+          <strong class="projected-margin">{{ projectedMargin | number: '1.2-4' }}%</strong>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<mat-dialog-actions align="end">
+  <button mat-raised-button mat-dialog-close>{{ 'labels.buttons.Cancel' | translate }}</button>
+  <button mat-raised-button color="primary" [disabled]="rateChangeForm.invalid" (click)="confirm()">
+    {{ 'labels.buttons.Confirm' | translate }}
+  </button>
+</mat-dialog-actions>

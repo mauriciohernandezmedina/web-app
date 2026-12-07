@@ -1,0 +1,119 @@
+<!--
+  Copyright since 2025 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<h1 mat-dialog-title>{{ 'labels.heading.Prepay Rediscount Obligation' | translate }}</h1>
+
+<div mat-dialog-content>
+  <div class="outstanding-summary">
+    <div>
+      <span class="summary-label">{{ 'labels.inputs.Principal Outstanding' | translate }}:</span>
+      <strong>{{
+        data.principalOutstanding ?? 0 | currency: data.currencyCode || 'USD' : 'symbol-narrow' : '1.2-2'
+      }}</strong>
+    </div>
+    <div>
+      <span class="summary-label">{{ 'labels.inputs.Interest Outstanding' | translate }}:</span>
+      <strong>{{
+        data.interestOutstanding ?? 0 | currency: data.currencyCode || 'USD' : 'symbol-narrow' : '1.2-2'
+      }}</strong>
+    </div>
+  </div>
+
+  <form [formGroup]="prepayForm" class="layout-column dialog-form">
+    <mat-form-field (click)="transactionDatePicker.open()">
+      <mat-label>{{ 'labels.inputs.Transaction Date' | translate }}</mat-label>
+      <input
+        matInput
+        [matDatepicker]="transactionDatePicker"
+        [max]="maxDate"
+        formControlName="transactionDate"
+        required
+      />
+      <mat-datepicker-toggle matSuffix [for]="transactionDatePicker"></mat-datepicker-toggle>
+      <mat-datepicker #transactionDatePicker></mat-datepicker>
+      @if (prepayForm.controls.transactionDate.hasError('required')) {
+        <mat-error>
+          {{ 'labels.inputs.Transaction Date' | translate }} {{ 'labels.commons.is' | translate }}
+          <strong>{{ 'labels.commons.required' | translate }}</strong>
+        </mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Recalculation Strategy' | translate }}</mat-label>
+      <mat-select formControlName="recalculationStrategy" required>
+        @for (strategy of strategies; track strategy.value) {
+          <mat-option [value]="strategy.value">{{ strategy.labelKey | translate }}</mat-option>
+        }
+      </mat-select>
+      @if (prepayForm.controls.recalculationStrategy.hasError('required')) {
+        <mat-error>
+          {{ 'labels.inputs.Recalculation Strategy' | translate }} {{ 'labels.commons.is' | translate }}
+          <strong>{{ 'labels.commons.required' | translate }}</strong>
+        </mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Principal Amount' | translate }}</mat-label>
+      <input matInput type="number" step="0.01" formControlName="principalAmount" required />
+      @if (prepayForm.controls.principalAmount.hasError('required')) {
+        <mat-error>
+          {{ 'labels.inputs.Principal Amount' | translate }} {{ 'labels.commons.is' | translate }}
+          <strong>{{ 'labels.commons.required' | translate }}</strong>
+        </mat-error>
+      }
+      @if (prepayForm.controls.principalAmount.hasError('positive')) {
+        <mat-error>{{ 'labels.text.Amount must be greater than zero' | translate }}</mat-error>
+      }
+      @if (prepayForm.controls.principalAmount.hasError('max')) {
+        <mat-error>
+          {{ 'labels.commons.Maximum Value must be' | translate }} {{ data.principalOutstanding }}
+        </mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Interest Amount' | translate }}</mat-label>
+      <input matInput type="number" step="0.01" min="0" formControlName="interestAmount" />
+      @if (prepayForm.controls.interestAmount.hasError('min')) {
+        <mat-error>{{ 'labels.commons.Minimum Value must be' | translate }} 0</mat-error>
+      }
+      @if (prepayForm.controls.interestAmount.hasError('max')) {
+        <mat-error> {{ 'labels.commons.Maximum Value must be' | translate }} {{ data.interestOutstanding }} </mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Payment Type' | translate }}</mat-label>
+      <mat-select formControlName="paymentTypeId">
+        <mat-option [value]="null">-</mat-option>
+        @for (option of data.paymentTypeOptions || []; track option.id) {
+          <mat-option [value]="option.id">{{ option.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Reference Number' | translate }}</mat-label>
+      <input matInput formControlName="referenceNumber" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>{{ 'labels.inputs.Note' | translate }}</mat-label>
+      <textarea matInput formControlName="note" maxlength="500" cdkTextareaAutosize cdkAutosizeMinRows="2"></textarea>
+    </mat-form-field>
+  </form>
+</div>
+
+<mat-dialog-actions align="end">
+  <button mat-raised-button mat-dialog-close>{{ 'labels.buttons.Cancel' | translate }}</button>
+  <button mat-raised-button color="primary" [disabled]="prepayForm.invalid" (click)="confirm()">
+    {{ 'labels.buttons.Submit' | translate }}
+  </button>
+</mat-dialog-actions>
