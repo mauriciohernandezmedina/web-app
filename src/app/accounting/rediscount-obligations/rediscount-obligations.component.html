@@ -1,0 +1,430 @@
+<!--
+  Copyright since 2025 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="container mat-typography">
+  <mat-card>
+    <mat-card-content>
+      <mat-tab-group animationDuration="0ms">
+        <!-- Tab 1: Cutoff & Batch Pay -->
+        <mat-tab [label]="'labels.heading.Cutoff and Batch Pay' | translate">
+          <div class="tab-content">
+            <form [formGroup]="filterForm" (ngSubmit)="loadDueInstallments()" class="filter-grid">
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.Fund' | translate }}</mat-label>
+                <mat-select formControlName="fundId">
+                  <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+                  @for (fund of funds; track fund.id) {
+                    <mat-option [value]="fund.id">{{ fund.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.Product' | translate }}</mat-label>
+                <mat-select formControlName="productId">
+                  <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+                  @for (product of loanProducts; track product.id) {
+                    <mat-option [value]="product.id">{{ product.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.From Date' | translate }}</mat-label>
+                <input matInput [matDatepicker]="fromDatePicker" formControlName="fromDate" />
+                <mat-datepicker-toggle matSuffix [for]="fromDatePicker"></mat-datepicker-toggle>
+                <mat-datepicker #fromDatePicker></mat-datepicker>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.To Date' | translate }}</mat-label>
+                <input matInput [matDatepicker]="toDatePicker" formControlName="toDate" />
+                <mat-datepicker-toggle matSuffix [for]="toDatePicker"></mat-datepicker-toggle>
+                <mat-datepicker #toDatePicker></mat-datepicker>
+              </mat-form-field>
+
+              <div class="toggle-field">
+                <mat-slide-toggle formControlName="includeOverdue">
+                  {{ 'labels.inputs.Include Overdue' | translate }}
+                </mat-slide-toggle>
+              </div>
+
+              <div class="filter-actions">
+                <button
+                  mat-raised-button
+                  color="primary"
+                  type="submit"
+                  data-testid="btn-search-due"
+                  [disabled]="isLoadingDue"
+                >
+                  <fa-icon icon="search" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Search' | translate }}
+                </button>
+              </div>
+            </form>
+
+            @if (isLoadingDue || isSubmittingBatchPay) {
+              <mat-progress-bar mode="indeterminate" class="m-b-12"></mat-progress-bar>
+            }
+
+            <div class="summary-toolbar">
+              <div class="totals-bar" data-testid="selected-totals-bar">
+                <div class="total-chip">
+                  <span>{{ 'labels.inputs.Selected' | translate }}:</span>
+                  <strong data-testid="selected-count">{{ selectedCount }}</strong>
+                </div>
+                <div class="total-chip">
+                  <span>{{ 'labels.inputs.Principal' | translate }}:</span>
+                  <strong data-testid="selected-principal">{{
+                    selectedPrincipal | currency: currencyCode : 'symbol-narrow' : '1.2-2'
+                  }}</strong>
+                </div>
+                <div class="total-chip">
+                  <span>{{ 'labels.inputs.Interest' | translate }}:</span>
+                  <strong data-testid="selected-interest">{{
+                    selectedInterest | currency: currencyCode : 'symbol-narrow' : '1.2-2'
+                  }}</strong>
+                </div>
+                <div class="total-chip">
+                  <span>{{ 'labels.inputs.Total' | translate }}:</span>
+                  <strong data-testid="selected-total">{{
+                    selectedTotal | currency: currencyCode : 'symbol-narrow' : '1.2-2'
+                  }}</strong>
+                </div>
+              </div>
+
+              <div class="action-buttons">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  data-testid="btn-export-csv"
+                  [disabled]="dueInstallments.length === 0"
+                  (click)="exportCsv()"
+                >
+                  <fa-icon icon="file-export" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Export CSV' | translate }}
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  data-testid="btn-export-pdf"
+                  [disabled]="dueInstallments.length === 0"
+                  (click)="exportPdf()"
+                >
+                  <fa-icon icon="file-pdf" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Export PDF' | translate }}
+                </button>
+                <button
+                  mat-raised-button
+                  color="primary"
+                  type="button"
+                  *mifosxHasPermission="'PAY_LOANREDISCOUNT'"
+                  data-testid="btn-batch-pay"
+                  [disabled]="selection.selected.length === 0 || isSubmittingBatchPay"
+                  (click)="openBatchPayDialog()"
+                >
+                  <fa-icon icon="money-bill" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Batch Pay' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table mat-table [dataSource]="dueInstallments" class="flex-100" data-testid="due-installments-table">
+                <ng-container matColumnDef="select">
+                  <th mat-header-cell *matHeaderCellDef>
+                    <mat-checkbox
+                      data-testid="master-checkbox"
+                      (change)="$event ? masterToggle() : null"
+                      [checked]="selection.hasValue() && isAllSelected()"
+                      [indeterminate]="selection.hasValue() && !isAllSelected()"
+                      [disabled]="dueInstallments.length === 0"
+                    >
+                    </mat-checkbox>
+                  </th>
+                  <td mat-cell *matCellDef="let row">
+                    <mat-checkbox
+                      [attr.data-testid]="'row-checkbox-' + row.installmentId"
+                      (click)="$event.stopPropagation()"
+                      (change)="$event ? toggleRow(row) : null"
+                      [checked]="selection.isSelected(row)"
+                    >
+                    </mat-checkbox>
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="loanAccountNo">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Loan Account No' | translate }}</th>
+                  <td mat-cell *matCellDef="let row">{{ row.loanAccountNo }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="clientName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Client Name' | translate }}</th>
+                  <td mat-cell *matCellDef="let row">{{ row.clientName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="fundName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Fund' | translate }}</th>
+                  <td mat-cell *matCellDef="let row">{{ row.fundName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="productName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Product' | translate }}</th>
+                  <td mat-cell *matCellDef="let row">{{ row.productName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="installmentNumber">
+                  <th mat-header-cell class="center" *matHeaderCellDef>#</th>
+                  <td mat-cell class="center" *matCellDef="let row">{{ row.installmentNumber }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="dueDate">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Due Date' | translate }}</th>
+                  <td mat-cell *matCellDef="let row">{{ row.dueDate | dateFormat }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="fundingAnnualRate">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Funding Rate' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let row">
+                    {{ row.fundingAnnualRate | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="principalOutstanding">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Principal' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let row">
+                    {{ row.principalOutstanding | formatNumber }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="interestOutstanding">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>{{ 'labels.inputs.Interest' | translate }}</th>
+                  <td mat-cell class="r-amount" *matCellDef="let row">
+                    {{ row.interestOutstanding | formatNumber }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="totalOutstanding">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>{{ 'labels.inputs.Total' | translate }}</th>
+                  <td mat-cell class="r-amount" *matCellDef="let row">{{ row.totalOutstanding | formatNumber }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="overdue">
+                  <th mat-header-cell class="center" *matHeaderCellDef>{{ 'labels.inputs.Overdue' | translate }}</th>
+                  <td mat-cell class="center" *matCellDef="let row">
+                    @if (row.overdue) {
+                      <span class="badge-overdue">{{ 'labels.inputs.Yes' | translate }}</span>
+                    } @else {
+                      <span>{{ 'labels.inputs.No' | translate }}</span>
+                    }
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="dueColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: dueColumns" (click)="toggleRow(row)"></tr>
+              </table>
+
+              @if (!isLoadingDue && dueInstallments.length === 0) {
+                <p class="empty-message">{{ 'labels.text.No due rediscount installments found' | translate }}</p>
+              }
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- Tab 2: Batch Rate Change -->
+        <mat-tab [label]="'labels.heading.Batch Rate Change' | translate">
+          <div class="tab-content">
+            <form [formGroup]="rateChangeForm" (ngSubmit)="previewRateChange()" class="filter-grid">
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.Fund' | translate }}</mat-label>
+                <mat-select formControlName="fundId">
+                  <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+                  @for (fund of funds; track fund.id) {
+                    <mat-option [value]="fund.id">{{ fund.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.Product' | translate }}</mat-label>
+                <mat-select formControlName="productId">
+                  <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+                  @for (product of loanProducts; track product.id) {
+                    <mat-option [value]="product.id">{{ product.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.Effective From Date' | translate }}</mat-label>
+                <input matInput [matDatepicker]="effectiveDatePicker" formControlName="effectiveFromDate" required />
+                <mat-datepicker-toggle matSuffix [for]="effectiveDatePicker"></mat-datepicker-toggle>
+                <mat-datepicker #effectiveDatePicker></mat-datepicker>
+                @if (rateChangeForm.get('effectiveFromDate')?.hasError('required')) {
+                  <mat-error>
+                    {{ 'labels.inputs.Effective From Date' | translate }} {{ 'labels.commons.is' | translate }}
+                    <strong>{{ 'labels.commons.required' | translate }}</strong>
+                  </mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
+                <input type="number" step="0.0001" matInput formControlName="newFundingAnnualRate" required />
+                @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('required')) {
+                  <mat-error>
+                    {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+                    <strong>{{ 'labels.commons.required' | translate }}</strong>
+                  </mat-error>
+                }
+                @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('min')) {
+                  <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
+                }
+              </mat-form-field>
+
+              <div class="radio-section">
+                <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
+                <mat-radio-group formControlName="passToClient" class="radio-group">
+                  <mat-radio-button [value]="false">
+                    {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
+                  </mat-radio-button>
+                  <mat-radio-button [value]="true">
+                    {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
+                  </mat-radio-button>
+                </mat-radio-group>
+              </div>
+
+              <div class="filter-actions">
+                <button
+                  mat-raised-button
+                  color="primary"
+                  type="submit"
+                  data-testid="btn-preview-rate-change"
+                  [disabled]="rateChangeForm.invalid || isLoadingPreview"
+                >
+                  <fa-icon icon="search" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Preview' | translate }}
+                </button>
+                <button
+                  mat-raised-button
+                  color="accent"
+                  type="button"
+                  *mifosxHasPermission="'CHANGERATE_LOANREDISCOUNT'"
+                  data-testid="btn-apply-rate-change"
+                  [disabled]="rateChangeForm.invalid || eligibleRateChangeItems.length === 0 || isApplyingRateChange"
+                  (click)="applyRateChange()"
+                >
+                  <fa-icon icon="percent" class="m-r-8"></fa-icon>
+                  {{ 'labels.buttons.Apply Rate Change' | translate }}
+                </button>
+              </div>
+            </form>
+
+            @if (isLoadingPreview || isApplyingRateChange) {
+              <mat-progress-bar mode="indeterminate" class="m-b-12"></mat-progress-bar>
+            }
+
+            <div class="table-wrapper">
+              <table mat-table [dataSource]="ratePreviewItems" class="flex-100" data-testid="rate-preview-table">
+                <ng-container matColumnDef="loanAccountNo">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Loan Account No' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.loanAccountNo }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="clientName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Client Name' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.clientName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="fundName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Fund' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.fundName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="productName">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Product' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.productName }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="currentFundingRate">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Current Funding Rate' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let item">
+                    {{ item.currentFundingRate | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="currentClientRate">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Client Rate' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let item">
+                    {{ item.currentClientRate | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="projectedFundingRate">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Projected Funding Rate' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let item">
+                    {{ item.projectedFundingRate | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="projectedClientRate">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Projected Client Rate' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let item">
+                    {{ item.projectedClientRate | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="affectedInstallmentsCount">
+                  <th mat-header-cell class="center" *matHeaderCellDef>
+                    {{ 'labels.inputs.Affected Installments' | translate }}
+                  </th>
+                  <td mat-cell class="center" *matCellDef="let item">{{ item.affectedInstallmentsCount }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="eligible">
+                  <th mat-header-cell class="center" *matHeaderCellDef>{{ 'labels.inputs.Eligible' | translate }}</th>
+                  <td mat-cell class="center" *matCellDef="let item">
+                    @if (item.eligible) {
+                      <span class="badge-eligible">{{ 'labels.inputs.Yes' | translate }}</span>
+                    } @else {
+                      <span class="badge-ineligible">{{ 'labels.inputs.No' | translate }}</span>
+                    }
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="ineligibleReason">
+                  <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Ineligible Reason' | translate }}</th>
+                  <td mat-cell *matCellDef="let item">{{ item.ineligibleReason || '-' }}</td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="ratePreviewColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: ratePreviewColumns"></tr>
+              </table>
+
+              @if (!isLoadingPreview && ratePreviewItems.length === 0) {
+                <p class="empty-message">{{ 'labels.text.No rate change preview results yet' | translate }}</p>
+              }
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-card-content>
+  </mat-card>
+</div>

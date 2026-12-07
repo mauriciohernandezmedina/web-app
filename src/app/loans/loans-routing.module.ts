@@ -37,6 +37,7 @@ import { ExportTransactionsComponent } from './loans-view/transactions/export-tr
 import { GlimAccountComponent } from './glim-account/glim-account.component';
 import { CreateGlimAccountComponent } from './glim-account/create-glim-account/create-glim-account.component';
 import { LoanBuyDownFeesTabComponent } from './loans-view/loan-buy-down-fees-tab/loan-buy-down-fees-tab.component';
+import { LoanRediscountTabComponent } from './loans-view/loan-rediscount-tab/loan-rediscount-tab.component';
 import { LoanAccountDashboardComponent } from './loans-view/loan-account-dashboard/loan-account-dashboard.component';
 import { LoanSimulatorComponent } from './loan-simulator/loan-simulator.component';
 
@@ -74,6 +75,7 @@ import { LoanTermVariationsResolver } from './common-resolvers/loan-term-variati
 import { LoanDeferredIncomeTabComponent } from './loans-view/loan-deferred-income-tab/loan-deferred-income-tab.component';
 import { LoanDeferredIncomeDataResolver } from './common-resolvers/loan-deferred-income-data.resolver';
 import { LoanBuyDownFeesDataResolver } from './common-resolvers/loan-buy-down-fees-data.resolver';
+import { LoanRediscountResolver } from './common-resolvers/loan-rediscount.resolver';
 import { LoanOriginatorsTabComponent } from './loans-view/loan-originators-tab/loan-originators-tab.component';
 import { LoanOriginatorsResolver } from './common-resolvers/loan-originators.resolver';
 import { LoanOriginatorsResolver as LoanOriginatorsCatalogResolver } from 'app/organization/loan-originators/loan-originators.resolver';
@@ -365,6 +367,19 @@ const routes: Routes = [
             data: { title: 'Buy Down Fees', breadcrumb: 'Buy Down Fees', routeParamBreadcrumb: false },
             resolve: {
               loanBuyDownFeesData: LoanBuyDownFeesDataResolver
+            }
+          },
+          {
+            path: 'rediscount',
+            component: LoanRediscountTabComponent,
+            data: {
+              title: 'Rediscount',
+              breadcrumb: 'Rediscount',
+              routeParamBreadcrumb: false,
+              routePermission: 'READ_LOANREDISCOUNT'
+            },
+            resolve: {
+              loanRediscountData: LoanRediscountResolver
             }
           }
         ]

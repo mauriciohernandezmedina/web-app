@@ -1010,7 +1010,11 @@ export class LoansService {
       delete loansAccountData.disbursementData;
     }
     delete loansAccountData.isValid;
-    loansAccountData.principal = loansAccountData.principalAmount;
+    const rawPrincipal = loansAccountData.principalAmount;
+    loansAccountData.principal =
+      rawPrincipal !== '' && rawPrincipal !== null && rawPrincipal !== undefined && !Number.isNaN(Number(rawPrincipal))
+        ? Number(rawPrincipal)
+        : rawPrincipal;
     delete loansAccountData.principalAmount;
     delete loansAccountData.multiDisburseLoan; // this was just added so that disbursement data can be send in the backend
 

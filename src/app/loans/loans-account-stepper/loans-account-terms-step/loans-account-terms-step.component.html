@@ -420,6 +420,33 @@
         </mat-checkbox>
       }
 
+      @if (isRediscounted && loansAccountTermsForm.controls.rediscountFundingRate) {
+        <h4 class="mat-h4 flex-98">{{ 'labels.heading.Rediscount' | translate }}</h4>
+        <mat-form-field class="flex-fill flex-23">
+          <mat-label>{{ 'labels.inputs.Rediscount Funding Rate' | translate }}</mat-label>
+          <input type="number" matInput formControlName="rediscountFundingRate" min="0.0001" step="0.0001" required />
+          <span matSuffix>%</span>
+          @if (loansAccountTermsForm.controls.rediscountFundingRate.hasError('required')) {
+            <mat-error>
+              {{ 'labels.inputs.Rediscount Funding Rate' | translate }} {{ 'labels.commons.is' | translate }}
+              <strong>{{ 'labels.commons.required' | translate }}</strong>
+            </mat-error>
+          }
+          @if (loansAccountTermsForm.controls.rediscountFundingRate.hasError('min')) {
+            <mat-error> {{ 'labels.commons.Minimum Value must be' | translate }} <strong>0.0001</strong> </mat-error>
+          }
+          @if (loansAccountTermsForm.controls.rediscountFundingRate.hasError('exceedsClientRate')) {
+            <mat-error>
+              {{ 'errors.validation.rediscountRateExceedsClientRate' | translate }}
+            </mat-error>
+          }
+        </mat-form-field>
+        <div class="flex-fill flex-23 layout-row align-start-center">
+          <span class="m-r-10">{{ 'labels.inputs.Intermediation Margin' | translate }}:</span>
+          <strong>{{ rediscountMargin !== null ? rediscountMargin + ' %' : '—' }}</strong>
+        </div>
+      }
+
       @if (loansAccountTermsData?.isLoanProductLinkedToFloatingRate) {
         <div class="flex-48 layout-row layout-xs-column">
           <mat-form-field class="flex-48">

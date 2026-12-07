@@ -1,0 +1,144 @@
+/**
+ * Copyright since 2025 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.tab-content {
+  padding: 16px 4px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.toggle-field {
+  display: flex;
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+.radio-section {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .group-label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+.summary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background-color: rgb(0 0 0 / 3%);
+}
+
+.totals-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.total-chip {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.flex-100 {
+  width: 100%;
+}
+
+.r-amount {
+  text-align: right;
+}
+
+.center {
+  text-align: center;
+}
+
+.badge-overdue {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.badge-eligible {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.badge-ineligible {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #e2e3e5;
+  color: #383d41;
+}
+
+.empty-message {
+  padding: 20px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.m-r-8 {
+  margin-right: 8px;
+}
+
+.m-b-12 {
+  margin-bottom: 12px;
+}

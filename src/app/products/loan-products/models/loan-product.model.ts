@@ -148,9 +148,17 @@ export interface LoanProduct {
   loanScheduleType: OptionData;
   loanScheduleProcessingType: OptionData;
   allowAttributeConfiguration?: boolean;
+  // Rediscount attributes
+  isRediscounted?: boolean;
+  rediscountFundingRate?: number;
+  rediscountSimultaneousByDefault?: boolean;
+
   // Accounting
   accountingRule: any;
-  accountingMappings?: { [key: string]: AccountingMapping };
+  accountingMappings?: LoanProductAccountingMappings;
+  intermediationIncomeAccountId?: number;
+  rediscountLiabilityAccountId?: number;
+  rediscountInterestExpenseAccountId?: number;
   buyDownExpenseAccountId?: number;
   fundSourceAccountId?: number;
   goodwillCreditAccountId?: number;
@@ -195,6 +203,13 @@ export interface LoanProduct {
   breachId?: number;
   nearBreach?: NearBreach;
   nearBreachId?: number;
+}
+
+export interface LoanProductAccountingMappings {
+  [key: string]: AccountingMapping | undefined;
+  intermediationIncomeAccount?: AccountingMapping;
+  rediscountLiabilityAccount?: AccountingMapping;
+  rediscountInterestExpenseAccount?: AccountingMapping;
 }
 
 export interface AllowAttributeOverrides {

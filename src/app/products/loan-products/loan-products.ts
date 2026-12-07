@@ -89,6 +89,14 @@ export class LoanProducts {
     delete loanProduct.allowAttributeConfiguration;
     delete loanProduct.advancedAccountingRules;
 
+    if (!loanProduct.isRediscounted) {
+      delete loanProduct.rediscountFundingRate;
+      delete loanProduct.rediscountSimultaneousByDefault;
+      delete loanProduct.intermediationIncomeAccountId;
+      delete loanProduct.rediscountLiabilityAccountId;
+      delete loanProduct.rediscountInterestExpenseAccountId;
+    }
+
     // `allowPartialPeriodInterestCalculation` is sent through UNCHANGED, and must stay that way.
     //
     // History, because this field has now been broken in both directions: Fineract used to accept the

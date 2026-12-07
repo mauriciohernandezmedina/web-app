@@ -293,6 +293,19 @@
       </div>
     }
 
+    @if (
+      isRediscounted && loansAccount.rediscountFundingRate !== undefined && loansAccount.rediscountFundingRate !== null
+    ) {
+      <div class="flex-fill">
+        <span class="flex-30">{{ 'labels.inputs.Rediscount Funding Rate' | translate }}:</span>
+        <span class="flex-70">{{ loansAccount.rediscountFundingRate }} %</span>
+      </div>
+      <div class="flex-fill">
+        <span class="flex-30">{{ 'labels.inputs.Intermediation Margin' | translate }}:</span>
+        <span class="flex-70">{{ rediscountMargin !== null ? rediscountMargin + ' %' : '—' }}</span>
+      </div>
+    }
+
     @if (loansAccount.interestType) {
       <div class="flex-fill">
         <span class="flex-30">{{ 'labels.inputs.Interest method' | translate }}: </span>

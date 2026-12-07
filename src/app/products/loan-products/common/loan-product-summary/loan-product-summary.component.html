@@ -53,6 +53,16 @@
         <span class="flex-60">{{ loanProduct.description }}</span>
       </div>
     }
+    @if (loanProduct.isRediscounted) {
+      <div class="flex-fill layout-row">
+        <span class="flex-40">{{ 'labels.inputs.Rediscounted Loan Product' | translate }}:</span>
+        <span class="flex-60">{{ loanProduct.isRediscounted | yesNo }}</span>
+      </div>
+      <div class="flex-fill layout-row">
+        <span class="flex-40">{{ 'labels.inputs.Rediscount Funding Rate' | translate }}:</span>
+        <span class="flex-60">{{ loanProduct.rediscountFundingRate }} %</span>
+      </div>
+    }
     <h3 class="mat-h3 flex-fill">{{ 'labels.inputs.Currency' | translate }}</h3>
     <mat-divider [inset]="true"></mat-divider>
     <div class="flex-fill layout-row">
@@ -1258,6 +1268,15 @@
           >
           </mifosx-gl-account-display>
         }
+        @if (loanProduct.isRediscounted && accountingMappings.intermediationIncomeAccount) {
+          <mifosx-gl-account-display
+            class="flex-100"
+            [accountTitle]="'Intermediation Income'"
+            [glAccount]="accountingMappings.intermediationIncomeAccount"
+            [withTitle]="'47%'"
+          >
+          </mifosx-gl-account-display>
+        }
         <h4 class="mat-h4 flex-100">{{ 'labels.heading.Expenses' | translate }}</h4>
         <div class="flex-fill layout-row-wrap responsive-column">
           <mifosx-gl-account-display
@@ -1303,6 +1322,15 @@
             >
             </mifosx-gl-account-display>
           }
+          @if (loanProduct.isRediscounted && accountingMappings.rediscountInterestExpenseAccount) {
+            <mifosx-gl-account-display
+              class="flex-100"
+              [accountTitle]="'Rediscount Interest Expense'"
+              [glAccount]="accountingMappings.rediscountInterestExpenseAccount"
+              [withTitle]="'47%'"
+            >
+            </mifosx-gl-account-display>
+          }
           <h4 class="mat-h4 flex-fill">{{ 'labels.heading.Liabilities' | translate }}</h4>
           <mifosx-gl-account-display
             class="flex-100"
@@ -1316,6 +1344,15 @@
               class="flex-100"
               [accountTitle]="'Deferred income'"
               [glAccount]="accountingMappings.deferredIncomeLiabilityAccount"
+              [withTitle]="'47%'"
+            >
+            </mifosx-gl-account-display>
+          }
+          @if (loanProduct.isRediscounted && accountingMappings.rediscountLiabilityAccount) {
+            <mifosx-gl-account-display
+              class="flex-100"
+              [accountTitle]="'Rediscount Liability'"
+              [glAccount]="accountingMappings.rediscountLiabilityAccount"
               [withTitle]="'47%'"
             >
             </mifosx-gl-account-display>

@@ -59,6 +59,7 @@ export class LoanProductAccountingStepComponent extends LoanProductBaseComponent
   @Input() accountingRuleData: any;
   @Input() loanProductFormValid: boolean;
   @Input() deferredIncomeRecognition: DeferredIncomeRecognition;
+  @Input() isRediscounted = false;
 
   loanProductAccountingForm: UntypedFormGroup;
 
@@ -103,6 +104,7 @@ export class LoanProductAccountingStepComponent extends LoanProductBaseComponent
 
   ngOnChanges(changes: SimpleChanges): void {
     this.setDeferredIncomeRecognitionControls();
+    this.setRediscountControls();
   }
 
   ngOnInit() {
@@ -144,6 +146,7 @@ export class LoanProductAccountingStepComponent extends LoanProductBaseComponent
       : this.loanProductsTemplate.accountingMappings || this.loanProductsTemplate.accountingMappingOptions;
 
     this.setDeferredIncomeRecognitionControls();
+    this.setRediscountControls();
     if (this.loanProductService.isLoanProduct) {
       switch (accountingRuleId) {
         case 3:
@@ -577,6 +580,7 @@ export class LoanProductAccountingStepComponent extends LoanProductBaseComponent
           this.loanProductAccountingForm.removeControl('receivablePenaltyAccountId');
           this.loanProductAccountingForm.removeControl('enableAccrualActivityPosting');
         }
+        this.setRediscountControls();
       });
     } else if (this.loanProductService.isWorkingCapital) {
       this.loanProductAccountingForm.get('accountingRule').valueChanges.subscribe((accountingRule: any) => {
@@ -931,6 +935,40 @@ export class LoanProductAccountingStepComponent extends LoanProductBaseComponent
           this.loanProductAccountingForm.removeControl('incomeFromBuyDownAccountId');
         }
       }
+    }
+  }
+
+  setRediscountControls() {
+    if (!this.loanProductService.isLoanProduct || !this.loanProductAccountingForm) {
+      return;
+    }
+    const accountingRule = Number(this.loanProductAccountingForm.get('accountingRule')?.value);
+    const shouldHaveControls = Boolean(this.isRediscounted) && accountingRule >= 2 && accountingRule <= 4;
+    const accountingMappings = this.loanProductsTemplate?.accountingMappings;
+
+    if (shouldHaveControls) {
+      if (!this.loanProductAccountingForm.get('intermediationIncomeAccountId')) {
+        this.loanProductAccountingForm.addControl(
+          'intermediationIncomeAccountId',
+          new UntypedFormControl(accountingMappings?.intermediationIncomeAccount?.id || '', Validators.required)
+        );
+      }
+      if (!this.loanProductAccountingForm.get('rediscountLiabilityAccountId')) {
+        this.loanProductAccountingForm.addControl(
+          'rediscountLiabilityAccountId',
+          new UntypedFormControl(accountingMappings?.rediscountLiabilityAccount?.id || '', Validators.required)
+        );
+      }
+      if (!this.loanProductAccountingForm.get('rediscountInterestExpenseAccountId')) {
+        this.loanProductAccountingForm.addControl(
+          'rediscountInterestExpenseAccountId',
+          new UntypedFormControl(accountingMappings?.rediscountInterestExpenseAccount?.id || '', Validators.required)
+        );
+      }
+    } else {
+      this.loanProductAccountingForm.removeControl('intermediationIncomeAccountId');
+      this.loanProductAccountingForm.removeControl('rediscountLiabilityAccountId');
+      this.loanProductAccountingForm.removeControl('rediscountInterestExpenseAccountId');
     }
   }
 

@@ -42,6 +42,7 @@ import { ProvisioningEntriesComponent } from './provisioning-entries/provisionin
 import { CreateProvisioningEntryComponent } from './provisioning-entries/create-provisioning-entry/create-provisioning-entry.component';
 import { ViewProvisioningEntryComponent } from './provisioning-entries/view-provisioning-entry/view-provisioning-entry.component';
 import { ViewProvisioningJournalEntriesComponent } from './provisioning-entries/view-provisioning-journal-entries/view-provisioning-journal-entries.component';
+import { RediscountObligationsComponent } from './rediscount-obligations/rediscount-obligations.component';
 
 /** Custom Resolvers */
 import { OfficesResolver } from './common-resolvers/offices.resolver';
@@ -71,6 +72,7 @@ import { ViewJournalEntryTransactionComponent } from 'app/shared/accounting/view
 import { JournalEntryTransactionResolver } from './common-resolvers/journal-entry-transaction.resolver';
 import { ExternalAssetOwnerJournalEntryResolver } from 'app/loans/common-resolvers/external-asset-owner-journal-entry.resolver';
 import { ExternalAssetConfigurationResolver } from './common-resolvers/external-asset-configuration.resolver';
+import { ManageFundsResolver } from '../organization/manage-funds/manage-funds.resolver';
 
 /** Accounting Routes */
 const routes: Routes = [
@@ -368,6 +370,20 @@ const routes: Routes = [
               ]
             }
           ]
+        },
+        {
+          path: 'rediscount-obligations',
+          component: RediscountObligationsComponent,
+          data: {
+            title: 'Rediscount Obligations',
+            breadcrumb: 'Rediscount Obligations',
+            routePermission: 'READ_LOANREDISCOUNT'
+          },
+          resolve: {
+            funds: ManageFundsResolver,
+            loanProducts: LoanProductsResolver,
+            paymentTypes: PaymentTypesResolver
+          }
         }
       ]
     },
@@ -429,7 +445,8 @@ const routes: Routes = [
     LoanProductsResolver,
     ProvisioningCategoriesResolver,
     ProvisioningJournalEntriesResolver,
-    ExternalAssetConfigurationResolver
+    ExternalAssetConfigurationResolver,
+    ManageFundsResolver
   ]
 })
 export class AccountingRoutingModule {}

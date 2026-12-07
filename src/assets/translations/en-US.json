@@ -462,7 +462,8 @@
       "loanNotWrittenOff": "This loan is not written off, so it cannot take a recovery payment.",
       "reversalForbidden": "You do not have permission to reverse Working Capital transactions. Ask an administrator to run this reversal.",
       "undoWriteOffWithRecoveries": "The write-off cannot be undone while the loan has recovery payments. Reverse them first."
-    }
+    },
+    "validation.rediscountRateExceedsClientRate": "Rediscount funding rate cannot exceed client annual interest rate"
   },
   "labels": {
     "Mifos Reporting Plugin for Eclipse Birt": "Mifos Reporting Plugin for Eclipse Birt",
@@ -845,7 +846,13 @@
       "Enable Breach": "Enable Breach",
       "Save Changes": "Save Changes",
       "Save": "Save",
-      "Edit Personal Data": "Edit Personal Data / KYC"
+      "Edit Personal Data": "Edit Personal Data / KYC",
+      "Activate Rediscount": "Activate Rediscount",
+      "Apply Rate Change": "Apply Rate Change",
+      "Batch Pay": "Batch Pay",
+      "Change Funding Rate": "Change Funding Rate",
+      "Pay Installment": "Pay Installment",
+      "Prepay Obligation": "Prepay Obligation"
     },
     "catalogs": {
       "% Amount": "% Amount",
@@ -1885,7 +1892,26 @@
       "Personal References (2 Family Members, 1 Acquaintance)": "Personal References (2 Family Members, 1 Acquaintance)",
       "Declaration of Ultimate Beneficial Owners - Legal Entities": "Declaration of Ultimate Beneficial Owners - Legal Entities",
       "Declaration of Ultimate Beneficial Owners - Natural Persons": "Declaration of Ultimate Beneficial Owners - Natural Persons",
-      "Recovery": "Recovery"
+      "Recovery": "Recovery",
+      "Activate Rediscount Obligation": "Activate Rediscount Obligation",
+      "Apply Batch Rate Change": "Apply Batch Rate Change",
+      "Batch Pay Rediscount Obligations": "Batch Pay Rediscount Obligations",
+      "Batch Rate Change": "Batch Rate Change",
+      "Change Rediscount Rate": "Change Rediscount Rate",
+      "Cutoff and Batch Pay": "Cutoff and Batch Pay",
+      "Fund Transactions": "Fund Transactions",
+      "Interest Summary": "Interest Summary",
+      "Mirror Schedule": "Mirror Schedule",
+      "Obligation Details": "Obligation Details",
+      "Pay Rediscount Installment": "Pay Rediscount Installment",
+      "Prepay Rediscount Obligation": "Prepay Rediscount Obligation",
+      "Principal Summary": "Principal Summary",
+      "Rate Change Preview": "Rate Change Preview",
+      "Rate History": "Rate History",
+      "Rates and Margin": "Rates and Margin",
+      "Rediscount": "Rediscount",
+      "Rediscount Obligations": "Rediscount Obligations",
+      "Rediscount Obligations Remittance": "Rediscount Obligations Remittance"
     },
     "inputs": {
       "Agreed Term Variations": "Agreed Term Variations",
@@ -3892,7 +3918,40 @@
       "From X Number": "From Number (X)",
       "To Y Number": "To Number (Y)",
       "Overdue X Number": "From Overdue Days (X)",
-      "Overdue Y Number": "To Overdue Days (Y)"
+      "Overdue Y Number": "To Overdue Days (Y)",
+      "Activation Mode": "Activation Mode",
+      "Affected Installments": "Affected Installments",
+      "Client Rate": "Client Rate",
+      "Current Funding Rate": "Current Funding Rate",
+      "Cutoff Date": "Cutoff Date",
+      "Effective From Date": "Effective From Date",
+      "Eligible": "Eligible",
+      "Funding Rate": "Funding Rate",
+      "Include Overdue": "Include Overdue",
+      "Ineligible Reason": "Ineligible Reason",
+      "Interest Amount": "Interest Amount",
+      "Interest Paid": "Interest Paid",
+      "Intermediation Income": "Intermediation Income",
+      "Intermediation Margin": "Intermediation Margin",
+      "New Funding Annual Rate": "New Funding Annual Rate",
+      "No": "No",
+      "Pass Rate Change To Client": "Pass Rate Change To Client",
+      "Principal Paid": "Principal Paid",
+      "Projected Client Rate": "Projected Client Rate",
+      "Projected Funding Rate": "Projected Funding Rate",
+      "Projected Margin": "Projected Margin",
+      "Recalculation Strategy": "Recalculation Strategy",
+      "Rediscount": "Rediscount",
+      "Rediscount Funding Rate": "Rediscount Funding Rate",
+      "Rediscount Interest Expense": "Rediscount Interest Expense",
+      "Rediscount Liability": "Rediscount Liability",
+      "Rediscounted Loan Product": "Rediscounted Loan Product",
+      "Reduce Installment": "Reduce Installment",
+      "Reduce Term": "Reduce Term",
+      "Simultaneous Rediscount Disbursement": "Simultaneous Rediscount Disbursement",
+      "Simultaneous Rediscount Disbursement by Default": "Simultaneous Rediscount Disbursement by Default",
+      "Sync Client Schedule": "Sync Client Schedule",
+      "Yes": "Yes"
     },
     "links": {
       "Community": "Community",
@@ -4084,6 +4143,21 @@
     "status": {
       "Active": "Active",
       "Approved": "Approved",
+      "loanRediscountObligationStatus": {
+        "invalid": "Invalid",
+        "pendingActivation": "Pending Activation",
+        "active": "Active",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      },
+      "loanRediscountTransactionType": {
+        "invalid": "Invalid",
+        "activation": "Activation",
+        "installmentPayment": "Installment Payment",
+        "prepayment": "Extraordinary Prepayment"
+      },
+      "SIMULTANEOUS": "Simultaneous",
+      "POST_DISBURSEMENT": "Post-Disbursement",
       "Charged Off": "Charged Off",
       "Closed": "Closed",
       "Closed (obligations met)": "Closed (obligations met)",
@@ -4097,7 +4171,11 @@
       "Transfer in progress": "Transfer in progress",
       "Transfer on hold": "Transfer on hold",
       "Withdrawn": "Withdrawn",
-      "Written Off": "Written Off"
+      "Written Off": "Written Off",
+      "PENDING_ACTIVATION": "Pending Activation",
+      "ACTIVE": "Active",
+      "CLOSED": "Closed",
+      "OVERPAID": "Overpaid"
     },
     "dialogContext": {
       "A new clean period will start today": "A new clean period will start from today.",
@@ -4144,7 +4222,9 @@
       "the Transaction Type": "the Transaction Type",
       "Are you sure you want to undo the charge-off": "Are you sure you want to undo the charge-off",
       "Breach evaluation will stop": "Breach evaluation stops on {{date}}. Previous results stay on record but are hidden until you enable it again.",
-      "Breach evaluation will resume": "Breach evaluation resumes on {{date}}. The loan is evaluated again from that date."
+      "Breach evaluation will resume": "Breach evaluation resumes on {{date}}. The loan is evaluated again from that date.",
+      "Are you sure you want to apply this rate change to": "Are you sure you want to apply this rate change to",
+      "Are you sure you want to undo this rediscount transaction": "Are you sure you want to undo this rediscount transaction"
     },
     "text": {
       "Select a client to convert this simulation into a loan application": "Select a client above to convert this quote into a loan application.",
@@ -5239,7 +5319,22 @@
       "the": "the",
       "items selected of": "items selected of",
       "Recovery Completed": "Recovery completed",
-      "Recovery Payment Description": "Records money collected after the write-off. The loan stays closed and its balance stays at zero; only the recovered total changes."
+      "Recovery Payment Description": "Records money collected after the write-off. The loan stays closed and its balance stays at zero; only the recovered total changes.",
+      "Amount must be greater than zero": "Amount must be greater than zero",
+      "Batch payment completed": "Batch payment completed",
+      "Batch rate change applied": "Batch rate change applied",
+      "Funding rate cannot exceed current client rate": "Funding rate cannot exceed current client rate",
+      "Funding rate must be greater than zero": "Funding rate must be greater than zero",
+      "Keep client rate and adjust intermediation margin": "Keep client rate and adjust intermediation margin",
+      "Manage rediscount cutoff payments and batch rate changes": "Manage rediscount cutoff payments and batch rate changes",
+      "No due rediscount installments found": "No due rediscount installments found",
+      "No rate change preview results yet": "No rate change preview results yet",
+      "No rediscount obligation registered for this loan yet": "No rediscount obligation registered for this loan yet",
+      "Pass funding rate change to client preserving margin": "Pass funding rate change to client preserving margin",
+      "Post disbursement rediscount accounting description": "Disburse with own funds and activate rediscount obligation later.",
+      "RediscountOrdinaryPaymentsManagedInTreasury": "Ordinary monthly payments to the Fund are processed in Accounting → Rediscount Obligations (Treasury).",
+      "Simultaneous rediscount disbursement accounting description": "Execute direct accounting settlement against the Fund Rediscount Liability account upon disbursement.",
+      "eligible loans": "eligible loans"
     },
     "permissions": {
       "actions": {

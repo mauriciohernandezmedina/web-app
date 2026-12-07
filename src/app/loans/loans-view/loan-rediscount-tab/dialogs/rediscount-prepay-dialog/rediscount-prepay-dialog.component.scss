@@ -1,0 +1,27 @@
+/**
+ * Copyright since 2025 Mifos Initiative
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.outstanding-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 6px;
+  background-color: rgb(0 0 0 / 4%);
+
+  .summary-label {
+    margin-right: 6px;
+    opacity: 0.78;
+  }
+}
+
+.dialog-form {
+  gap: 6px;
+  min-width: 340px;
+}

@@ -219,6 +219,10 @@ export class LoanProductSummaryComponent extends LoanProductBaseComponent implem
           incomeAccountData
         ),
         incomeFromBuyDownAccount: this.glAccountLookUp(this.loanProduct.incomeFromBuyDownAccountId, incomeAccountData),
+        intermediationIncomeAccount: this.glAccountLookUp(
+          this.loanProduct.intermediationIncomeAccountId,
+          incomeAccountData
+        ),
 
         writeOffAccount: this.glAccountLookUp(this.loanProduct.writeOffAccountId, expenseAccountData),
         goodwillCreditAccount: this.glAccountLookUp(this.loanProduct.goodwillCreditAccountId, expenseAccountData),
@@ -228,6 +232,10 @@ export class LoanProductSummaryComponent extends LoanProductBaseComponent implem
           expenseAccountData
         ),
         buyDownExpenseAccount: this.glAccountLookUp(this.loanProduct.buyDownExpenseAccountId, expenseAccountData),
+        rediscountInterestExpenseAccount: this.glAccountLookUp(
+          this.loanProduct.rediscountInterestExpenseAccountId,
+          expenseAccountData
+        ),
 
         overpaymentLiabilityAccount: this.glAccountLookUp(
           this.loanProduct.overpaymentLiabilityAccountId,
@@ -235,6 +243,10 @@ export class LoanProductSummaryComponent extends LoanProductBaseComponent implem
         ),
         deferredIncomeLiabilityAccount: this.glAccountLookUp(
           this.loanProduct.deferredIncomeLiabilityAccountId,
+          liabilityAccountData
+        ),
+        rediscountLiabilityAccount: this.glAccountLookUp(
+          this.loanProduct.rediscountLiabilityAccountId,
           liabilityAccountData
         )
       };

@@ -65,6 +65,7 @@ export class LoansAccountScheduleStepComponent {
     );
     delete payload['enableInstallmentLevelDelinquency'];
     delete payload['externalId'];
+    delete payload['rediscountFundingRate'];
 
     this.loansService.calculateLoanSchedule(payload).subscribe((response: RepaymentSchedule) => {
       this.repaymentScheduleDetails = response;

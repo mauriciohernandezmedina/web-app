@@ -161,6 +161,7 @@
         [accountingRuleData]="accountingRuleData"
         [loanProductFormValid]="loanProductFormValidAndNotPristine"
         [deferredIncomeRecognition]="deferredIncomeRecognition"
+        [isRediscounted]="!!loanProductDetailsForm?.get('isRediscounted')?.value"
       >
       </mifosx-loan-product-accounting-step>
     </mat-step>
