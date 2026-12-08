@@ -938,9 +938,17 @@ export class LoansService {
           if (chargeId == null) {
             return null;
           }
+          const rawChargeAmount = charge.amount;
+          const numericChargeAmount =
+            rawChargeAmount !== '' &&
+            rawChargeAmount !== null &&
+            rawChargeAmount !== undefined &&
+            !Number.isNaN(Number(rawChargeAmount))
+              ? Number(rawChargeAmount)
+              : rawChargeAmount;
           const mappedCharge: any = {
             chargeId,
-            amount: charge.amount
+            amount: numericChargeAmount
           };
           if (charge.id && charge.id !== chargeId) {
             mappedCharge.id = charge.id;
@@ -959,7 +967,13 @@ export class LoansService {
         .filter(Boolean),
       disbursementData: loansAccount.disbursementData.map((item: any) => ({
         expectedDisbursementDate: this.dateUtils.formatDate(item.expectedDisbursementDate, dateFormat),
-        principal: item.principal
+        principal:
+          item.principal !== '' &&
+          item.principal !== null &&
+          item.principal !== undefined &&
+          !Number.isNaN(Number(item.principal))
+            ? Number(item.principal)
+            : item.principal
       })),
       interestChargedFromDate: this.dateUtils.formatDate(loansAccount.interestChargedFromDate, dateFormat),
       repaymentsStartingFromDate: this.dateUtils.formatDate(loansAccount.repaymentsStartingFromDate, dateFormat),

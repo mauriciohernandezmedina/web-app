@@ -246,7 +246,12 @@ export class LoansAccountChargesStepComponent implements OnInit, OnChanges {
     const editNoteDialogRef = this.dialog.open(FormDialogComponent, { data });
     editNoteDialogRef.afterClosed().subscribe((response: any) => {
       if (response.data) {
-        const newCharge = { ...charge, amount: response.data.value.amount };
+        const rawAmount = response.data.value.amount;
+        const parsedAmount =
+          rawAmount !== '' && rawAmount !== null && rawAmount !== undefined && !Number.isNaN(Number(rawAmount))
+            ? Number(rawAmount)
+            : rawAmount;
+        const newCharge = { ...charge, amount: parsedAmount };
         this.chargesDataSource.splice(this.chargesDataSource.indexOf(charge), 1, newCharge);
         this.chargesDataSource = this.chargesDataSource.concat([]);
       }
