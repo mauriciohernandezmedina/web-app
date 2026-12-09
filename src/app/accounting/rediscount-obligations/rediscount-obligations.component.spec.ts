@@ -519,6 +519,23 @@ describe('RediscountObligationsComponent (Phase 3)', () => {
       dateFormat: 'yyyy-MM-dd',
       locale: 'en'
     });
+    expect(rediscountServiceMock.getDueInstallments).toHaveBeenCalledTimes(3);
+  });
+
+  it('invalidates stale rate preview items whenever rateChangeForm values change', () => {
+    rediscountServiceMock.previewBatchRateChange.mockReturnValue(of([buildRatePreviewItem()]));
+    component.rateChangeForm.patchValue({
+      effectiveFromDate: new Date(2027, 0, 1),
+      newFundingAnnualRate: 6.0,
+      passToClient: false
+    });
+    component.previewRateChange();
+    expect(component.ratePreviewItems.length).toBe(1);
+    expect(component.eligibleRateChangeItems.length).toBe(1);
+
+    component.rateChangeForm.patchValue({ passToClient: true });
+    expect(component.ratePreviewItems).toEqual([]);
+    expect(component.eligibleRateChangeItems).toEqual([]);
   });
 
   it('uses .flex-100 and never .flex-fill on <table mat-table>', () => {

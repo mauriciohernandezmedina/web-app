@@ -605,6 +605,7 @@ export class RediscountObligationsComponent implements OnInit {
                 message: `${this.translateService.instant('labels.text.Batch rate change applied')}: ${result?.updatedCount ?? eligibleIds.length}`
               });
               this.previewRateChange();
+              this.loadDueInstallments();
               this.cdr.markForCheck();
             },
             error: () => {
@@ -654,6 +655,13 @@ export class RediscountObligationsComponent implements OnInit {
         ]
       ],
       passToClient: [false]
+    });
+
+    this.rateChangeForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.ratePreviewItems.length > 0) {
+        this.ratePreviewItems = [];
+        this.cdr.markForCheck();
+      }
     });
   }
 

@@ -40,6 +40,7 @@ import { LoanRediscountCommand, LoanRediscountService } from 'app/loans/services
 import { SettingsService } from 'app/settings/settings.service';
 import { ConfirmationDialogComponent } from 'app/shared/confirmation-dialog/confirmation-dialog.component';
 import { STANDALONE_SHARED_IMPORTS } from 'app/standalone-shared.module';
+import { LoanAccountTabBaseComponent } from '../loan-account-tab-base.component';
 import {
   RediscountPrepayDialogComponent,
   RediscountPrepayDialogData,
@@ -78,7 +79,7 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LoanRediscountTabComponent implements OnInit {
+export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -200,7 +201,7 @@ export class LoanRediscountTabComponent implements OnInit {
     return tx.id === this.latestActiveTransactionId;
   }
 
-  reload(): void {
+  reloadRediscount(): void {
     if (!this.loanId) {
       return;
     }
@@ -303,7 +304,7 @@ export class LoanRediscountTabComponent implements OnInit {
           .undoRediscountTransaction(this.loanId, tx.id)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe(() => {
-            this.reload();
+            this.reloadRediscount();
           });
       });
   }
@@ -324,7 +325,11 @@ export class LoanRediscountTabComponent implements OnInit {
       .executeLoanRediscountCommand(this.loanId, command, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.reload();
+        if (command === 'changeRate' && Boolean(payload['passToClient'])) {
+          super.reload();
+        } else {
+          this.reloadRediscount();
+        }
       });
   }
 

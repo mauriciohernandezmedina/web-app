@@ -11,7 +11,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { faCheck, faCoins, faMoneyBill, faPercent, faUndo } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
@@ -20,6 +20,7 @@ import { AuthenticationService } from 'app/core/authentication/authentication.se
 import { Dates } from 'app/core/utils/dates';
 import { LoanRediscountObligationData } from 'app/loans/models/loan-rediscount.model';
 import { LoanRediscountService } from 'app/loans/services/loan-rediscount.service';
+import { LoanProductService } from 'app/products/loan-products/services/loan-product.service';
 import { SettingsService } from 'app/settings/settings.service';
 import { environment } from '../../../../environments/environment';
 import { RediscountPrepayDialogComponent } from './dialogs/rediscount-prepay-dialog/rediscount-prepay-dialog.component';
@@ -156,6 +157,8 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       undoRediscountTransaction: jest.Mock;
     };
     let dialogMock: { open: jest.Mock };
+    let routerMock: { url: string; navigateByUrl: jest.Mock; navigate: jest.Mock };
+    let loanProductServiceMock: { productType: { value: string } };
 
     function renderTab(
       initialData: LoanRediscountObligationData,
@@ -172,6 +175,14 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       };
       dialogMock = {
         open: jest.fn().mockReturnValue({ afterClosed: () => of(null) })
+      };
+      routerMock = {
+        url: '/clients/1/loans-accounts/77/rediscount?productType=loan',
+        navigateByUrl: jest.fn().mockResolvedValue(true),
+        navigate: jest.fn().mockResolvedValue(true)
+      };
+      loanProductServiceMock = {
+        productType: { value: 'loan' }
       };
 
       TestBed.resetTestingModule();
@@ -209,6 +220,8 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
           },
           { provide: LoanRediscountService, useValue: rediscountServiceMock },
           { provide: MatDialog, useValue: dialogMock },
+          { provide: Router, useValue: routerMock },
+          { provide: LoanProductService, useValue: loanProductServiceMock },
           {
             provide: SettingsService,
             useValue: {
@@ -387,6 +400,37 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       const rateRowsAfter = fixture.nativeElement.querySelectorAll('[data-testid="rate-history-table"] tbody tr');
       expect(rateRowsAfter.length).toBe(2);
       expect(fixture.componentInstance.rateHistory).not.toBe(updated.rateHistory);
+      expect(routerMock.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('reloads parent loan route when changeRate passes rate change to client', async () => {
+      const initial = buildObligation({ status: 300 });
+      const fixture = renderTab(initial);
+      dialogMock.open.mockReturnValue({
+        afterClosed: () =>
+          of({
+            confirm: true,
+            effectiveFromDate: new Date(2026, 11, 20),
+            newFundingAnnualRate: 7.0,
+            passToClient: true
+          })
+      });
+
+      fixture.componentInstance.openChangeRateDialog();
+      await fixture.whenStable();
+
+      expect(rediscountServiceMock.executeLoanRediscountCommand).toHaveBeenCalledWith(
+        '77',
+        'changeRate',
+        expect.objectContaining({
+          newFundingAnnualRate: 7.0,
+          passToClient: true
+        })
+      );
+      expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/clients', { skipLocationChange: true });
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/clients/1/loans-accounts/77/rediscount'], {
+        queryParams: { productType: 'loan' }
+      });
     });
   });
 
