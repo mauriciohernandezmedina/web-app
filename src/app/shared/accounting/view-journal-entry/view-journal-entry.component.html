@@ -58,7 +58,11 @@
         <div class="field-label">{{ 'labels.inputs.Type' | translate }}</div>
         <div class="field-value">
           <span class="type-pill" [ngClass]="glAccountTypeClass(data.journalEntry.glAccountType.value)">
-            {{ data.journalEntry.glAccountType.value }}
+            {{
+              data.journalEntry.glAccountType?.value
+                ? ('labels.inputs.accounting.' + data.journalEntry.glAccountType.value | translate)
+                : ''
+            }}
           </span>
         </div>
       </div>

@@ -7,10 +7,19 @@
  */
 
 import { CurrencyPipe, DecimalPipe, NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatPaginator } from '@angular/material/paginator';
 import {
   MatCell,
   MatCellDef,
@@ -21,7 +30,8 @@ import {
   MatHeaderRowDef,
   MatRow,
   MatRowDef,
-  MatTable
+  MatTable,
+  MatTableDataSource
 } from '@angular/material/table';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
@@ -68,6 +78,7 @@ import {
     MatHeaderRow,
     MatRowDef,
     MatRow,
+    MatPaginator,
     MatIconButton,
     MatTooltip,
     FaIconComponent,
@@ -94,6 +105,31 @@ export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent impl
   installments: LoanRediscountInstallment[] = [];
   transactions: LoanRediscountTransaction[] = [];
   rateHistory: LoanRediscountRateHistory[] = [];
+
+  readonly installmentsDataSource = new MatTableDataSource<LoanRediscountInstallment>([]);
+  readonly transactionsDataSource = new MatTableDataSource<LoanRediscountTransaction>([]);
+  readonly rateHistoryDataSource = new MatTableDataSource<LoanRediscountRateHistory>([]);
+
+  @ViewChild('transactionsPaginator')
+  set transactionsPaginator(paginator: MatPaginator | undefined) {
+    if (paginator && this.transactionsDataSource.paginator !== paginator) {
+      this.transactionsDataSource.paginator = paginator;
+    }
+  }
+
+  @ViewChild('rateHistoryPaginator')
+  set rateHistoryPaginator(paginator: MatPaginator | undefined) {
+    if (paginator && this.rateHistoryDataSource.paginator !== paginator) {
+      this.rateHistoryDataSource.paginator = paginator;
+    }
+  }
+
+  @ViewChild('schedulePaginator')
+  set schedulePaginator(paginator: MatPaginator | undefined) {
+    if (paginator && this.installmentsDataSource.paginator !== paginator) {
+      this.installmentsDataSource.paginator = paginator;
+    }
+  }
 
   readonly scheduleColumns: string[] = [
     'installmentNumber',
@@ -192,6 +228,25 @@ export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent impl
       default:
         return 'status-default';
     }
+  }
+
+  canViewJournalEntry(tx: LoanRediscountTransaction): boolean {
+    return Boolean(tx?.journalTransactionId && tx.journalTransactionId.trim() !== '');
+  }
+
+  viewJournalEntry(tx: LoanRediscountTransaction): void {
+    const journalTxId = tx?.journalTransactionId?.trim();
+    if (!journalTxId) {
+      return;
+    }
+    this.router.navigate([
+      '/',
+      'accounting',
+      'journal-entries',
+      'transactions',
+      'view',
+      journalTxId
+    ]);
   }
 
   canUndoTransaction(tx: LoanRediscountTransaction): boolean {
@@ -314,6 +369,9 @@ export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent impl
     this.installments = [...(data?.installments ?? [])];
     this.transactions = [...(data?.transactions ?? [])];
     this.rateHistory = [...(data?.rateHistory ?? [])];
+    this.installmentsDataSource.data = this.installments;
+    this.transactionsDataSource.data = this.transactions;
+    this.rateHistoryDataSource.data = this.rateHistory;
     this.cdr.markForCheck();
   }
 

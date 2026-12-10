@@ -139,7 +139,11 @@
             </th>
             <td mat-cell *matCellDef="let transaction">
               <span class="type-pill" [ngClass]="glAccountTypeClass(transaction.glAccountType.value)">
-                {{ transaction.glAccountType.value }}
+                {{
+                  transaction.glAccountType?.value
+                    ? ('labels.inputs.accounting.' + transaction.glAccountType.value | translate)
+                    : ''
+                }}
               </span>
             </td>
           </ng-container>

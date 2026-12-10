@@ -13,7 +13,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
-import { faCheck, faCoins, faMoneyBill, faPercent, faUndo } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faCoins, faMoneyBill, faPercent, faTableCells, faUndo } from '@fortawesome/free-solid-svg-icons';
 import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthenticationService } from 'app/core/authentication/authentication.service';
@@ -116,6 +116,7 @@ function buildObligation(overrides: Partial<LoanRediscountObligationData> = {}):
         outstandingBalance: 800,
         paymentTypeId: 1,
         paymentTypeName: 'Transfer',
+        journalTransactionId: 'RD2',
         reversed: false
       }
     ],
@@ -241,7 +242,7 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       });
 
       const faLibrary = TestBed.inject(FaIconLibrary);
-      faLibrary.addIcons(faCheck, faMoneyBill, faCoins, faPercent, faUndo);
+      faLibrary.addIcons(faCheck, faMoneyBill, faCoins, faPercent, faTableCells, faUndo);
 
       const fixture = TestBed.createComponent(LoanRediscountTabComponent);
       fixture.detectChanges();
@@ -326,6 +327,30 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       expect(el.querySelector('[data-testid="btn-prepay-rediscount"]')).toBeNull();
       expect(el.querySelector('[data-testid="btn-change-rate-rediscount"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="btn-undo-tx-2"]')).toBeNull();
+      expect(el.querySelector('[data-testid="btn-journal-tx-2"]')).toBeNull();
+    });
+
+    it('renders View Journal Entries button only when journalTransactionId is present and navigates on click', () => {
+      const fixture = renderTab(buildObligation({ status: 300, statusCode: 'ACTIVE' }), [
+        'READ_LOANREDISCOUNT',
+        'READ_JOURNALENTRY'
+      ]);
+      const el: HTMLElement = fixture.nativeElement;
+
+      expect(el.querySelector('[data-testid="btn-journal-tx-1"]')).toBeNull();
+      const journalBtn = el.querySelector('[data-testid="btn-journal-tx-2"]') as HTMLButtonElement | null;
+      expect(journalBtn).not.toBeNull();
+
+      journalBtn?.click();
+
+      expect(routerMock.navigate).toHaveBeenCalledWith([
+        '/',
+        'accounting',
+        'journal-entries',
+        'transactions',
+        'view',
+        'RD2'
+      ]);
     });
 
     it('renders all three mat-tables with .flex-100 and zero .flex-fill in DOM', () => {
@@ -334,12 +359,55 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
 
       const tables = Array.from(el.querySelectorAll('table[mat-table]'));
       expect(tables.length).toBe(3);
+      expect(tables.map((t) => t.getAttribute('data-testid'))).toEqual([
+        'fund-transactions-table',
+        'rate-history-table',
+        'mirror-schedule-table'
+      ]);
       for (const table of tables) {
         expect(table.classList.contains('flex-100')).toBe(true);
         expect(table.classList.contains('flex-fill')).toBe(false);
         expect(table.parentElement?.classList.contains('flex-fill')).toBe(false);
       }
       expect(el.querySelectorAll('.flex-fill').length).toBe(0);
+    });
+
+    it('paginates mirror schedule (12 rows per page), fund transactions, and rate history tables', () => {
+      const manyInstallments = Array.from({ length: 25 }, (_, idx) => ({
+        id: 200 + idx,
+        obligationId: 10,
+        installmentNumber: idx + 1,
+        fromDate: [
+          2026,
+          12,
+          1
+        ],
+        dueDate: [
+          2027,
+          1,
+          1
+        ],
+        principalAmount: 100,
+        principalCompleted: 0,
+        principalOutstanding: 100,
+        interestCharged: 10,
+        interestCompleted: 0,
+        interestOutstanding: 10,
+        totalDue: 110,
+        totalOutstanding: 110,
+        fundingAnnualRate: 7.0,
+        obligationsMet: false
+      }));
+
+      const fixture = renderTab(buildObligation({ status: 300, installments: manyInstallments }));
+      const el: HTMLElement = fixture.nativeElement;
+
+      expect(el.querySelector('[data-testid="fund-transactions-paginator"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="rate-history-paginator"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="mirror-schedule-paginator"]')).not.toBeNull();
+
+      const visibleScheduleRows = el.querySelectorAll('[data-testid="mirror-schedule-table"] tbody tr');
+      expect(visibleScheduleRows.length).toBe(12);
     });
 
     it('updates rendered tables via OnPush immutable reload after executing command from dialog', () => {

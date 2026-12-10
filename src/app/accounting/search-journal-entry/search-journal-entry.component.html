@@ -193,7 +193,11 @@
         <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Type' | translate }}</th>
         <td mat-cell *matCellDef="let journalEntry">
           <span class="type-pill" [ngClass]="glAccountTypeClass(journalEntry.glAccountType.value)">
-            {{ journalEntry.glAccountType.value }}
+            {{
+              journalEntry.glAccountType?.value
+                ? ('labels.inputs.accounting.' + journalEntry.glAccountType.value | translate)
+                : ''
+            }}
           </span>
         </td>
       </ng-container>
