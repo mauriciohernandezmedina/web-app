@@ -438,6 +438,12 @@
         >
         <span class="flex-60">{{ loanProduct.allowPartialPeriodInterestCalculation | yesNo }}</span>
       </div>
+      <div class="flex-fill layout-row">
+        <span class="flex-40"
+          >{{ 'labels.inputs.Use fixed 30-day denominator for partial periods (30/360)' | translate }}:</span
+        >
+        <span class="flex-60">{{ loanProduct.useFixed30DayPartialPeriod | yesNo }}</span>
+      </div>
       @if (!hideToggleInView(loanProduct.interestRecognitionOnDisbursementDate)) {
         <div class="flex-fill layout-row">
           <span class="flex-40">{{ 'labels.inputs.Is interest recognition on disbursement date?' | translate }}:</span>

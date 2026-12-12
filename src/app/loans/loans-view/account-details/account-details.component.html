@@ -414,6 +414,10 @@
             <span class="st"></span
             >{{ 'labels.inputs.Allow Partial Interest Calculation with same as repayment' | translate }}
           </span>
+          <span class="chip" [class.on]="loanDetails.useFixed30DayPartialPeriod">
+            <span class="st"></span
+            >{{ 'labels.inputs.Use fixed 30-day denominator for partial periods (30/360)' | translate }}
+          </span>
           <span class="chip" [class.on]="loanDetails.interestRecognitionOnDisbursementDate">
             <span class="st"></span>{{ 'labels.inputs.Is interest recognition on disbursement date?' | translate }}
           </span>

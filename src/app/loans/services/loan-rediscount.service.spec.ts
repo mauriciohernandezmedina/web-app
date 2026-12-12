@@ -12,7 +12,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { LoanRediscountService } from './loan-rediscount.service';
 import {
   LoanRediscountObligationData,
+  RediscountBatchClientRateChangeRequest,
   RediscountBatchPayRequest,
+  RediscountClientRateChangeRequest,
   RediscountRateChangeRequest
 } from '../models/loan-rediscount.model';
 
@@ -57,11 +59,12 @@ describe('LoanRediscountService', () => {
   });
 
   it('calls POST /loans/:loanId/rediscount with command param in executeLoanRediscountCommand', () => {
-    const commands: Array<'activate' | 'pay' | 'prepay' | 'changeRate'> = [
+    const commands: Array<'activate' | 'pay' | 'prepay' | 'changeRate' | 'changeClientRate'> = [
       'activate',
       'pay',
       'prepay',
-      'changeRate'
+      'changeRate',
+      'changeClientRate'
     ];
 
     commands.forEach((command) => {
@@ -202,5 +205,88 @@ describe('LoanRediscountService', () => {
     req.flush({ updatedCount: 3 });
 
     expect(response).toEqual({ updatedCount: 3 });
+  });
+
+  it('calls POST /loans/:loanId/rediscount?command=changeClientRate in changeClientRate', () => {
+    const payload: RediscountClientRateChangeRequest = {
+      effectiveFromDate: '2027-01-01',
+      newClientAnnualRate: 12.0,
+      dateFormat: 'yyyy-MM-dd',
+      locale: 'en'
+    };
+
+    let response: any;
+    service.changeClientRate(42, payload).subscribe((res) => {
+      response = res;
+    });
+
+    const req = httpMock.expectOne((r) => r.url === '/loans/42/rediscount');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.params.get('command')).toBe('changeClientRate');
+    expect(req.request.body).toEqual(payload);
+    req.flush({ resourceId: 42 });
+
+    expect(response).toEqual({ resourceId: 42 });
+  });
+
+  it('calls GET /rediscount-obligations/client-rate-change-preview with clean query params in previewBatchClientRateChange', () => {
+    let response: any;
+    service
+      .previewBatchClientRateChange({
+        fundId: 5,
+        productId: null,
+        clientTypeId: 12,
+        effectiveFromDate: '2027-01-01',
+        newClientAnnualRate: 12.0,
+        dateFormat: 'yyyy-MM-dd',
+        locale: 'en'
+      })
+      .subscribe((res) => {
+        response = res;
+      });
+
+    const req = httpMock.expectOne((r) => r.url === '/rediscount-obligations/client-rate-change-preview');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('fundId')).toBe('5');
+    expect(req.request.params.has('productId')).toBe(false);
+    expect(req.request.params.get('clientTypeId')).toBe('12');
+    expect(req.request.params.get('effectiveFromDate')).toBe('2027-01-01');
+    expect(req.request.params.get('newClientAnnualRate')).toBe('12');
+    req.flush([]);
+
+    expect(response).toEqual([]);
+  });
+
+  it('calls POST /rediscount-obligations/batch-change-client-rate in applyBatchClientRateChange', () => {
+    const payload: RediscountBatchClientRateChangeRequest = {
+      fundId: 5,
+      clientTypeId: 12,
+      loanIds: [
+        10,
+        11
+      ],
+      effectiveFromDate: '2027-01-01',
+      newClientAnnualRate: 12.0,
+      dateFormat: 'yyyy-MM-dd',
+      locale: 'en'
+    };
+
+    let response: any;
+    service.applyBatchClientRateChange(payload).subscribe((res) => {
+      response = res;
+    });
+
+    const req = httpMock.expectOne('/rediscount-obligations/batch-change-client-rate');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(payload);
+    req.flush({ updatedCount: 2, skippedCount: 0, updatedLoanIds: [
+        10,
+        11
+      ] });
+
+    expect(response).toEqual({ updatedCount: 2, skippedCount: 0, updatedLoanIds: [
+        10,
+        11
+      ] });
   });
 });

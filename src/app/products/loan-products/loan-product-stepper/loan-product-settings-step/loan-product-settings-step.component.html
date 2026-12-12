@@ -237,6 +237,16 @@
           {{ 'labels.inputs.Calculate interest for exact days in partial period' | translate }}
         </mat-checkbox>
       }
+      @if (canUseFixed30DayPartialPeriod) {
+        <mat-checkbox
+          class="flex-96"
+          labelPosition="before"
+          matTooltip="{{ 'tooltips.Use fixed 30-day denominator for partial periods (30/360)' | translate }}"
+          formControlName="useFixed30DayPartialPeriod"
+        >
+          {{ 'labels.inputs.Use fixed 30-day denominator for partial periods (30/360)' | translate }}
+        </mat-checkbox>
+      }
       <mat-divider class="flex-98"></mat-divider>
 
       <h4 class="mat-h4 flex-98">{{ 'labels.inputs.Loan Schedule' | translate }}</h4>

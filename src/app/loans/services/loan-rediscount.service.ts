@@ -11,15 +11,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   LoanRediscountObligationData,
+  RediscountBatchClientRateChangeRequest,
+  RediscountBatchClientRateChangeResult,
   RediscountBatchPayRequest,
   RediscountBatchPayResult,
   RediscountBatchRateChangeResult,
+  RediscountClientRateChangeRequest,
   RediscountDueInstallmentItem,
   RediscountRateChangePreviewItem,
   RediscountRateChangeRequest
 } from '../models/loan-rediscount.model';
 
-export type LoanRediscountCommand = 'activate' | 'pay' | 'prepay' | 'changeRate';
+export type LoanRediscountCommand = 'activate' | 'pay' | 'prepay' | 'changeRate' | 'changeClientRate';
 
 export interface RediscountDueInstallmentsQuery {
   fundId?: number | null;
@@ -41,6 +44,16 @@ export interface RediscountRateChangePreviewQuery {
   locale?: string | null;
 }
 
+export interface RediscountClientRateChangePreviewQuery {
+  fundId?: number | null;
+  productId?: number | null;
+  clientTypeId?: number | null;
+  effectiveFromDate?: string | null;
+  newClientAnnualRate?: number | null;
+  dateFormat?: string | null;
+  locale?: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -54,6 +67,10 @@ export class LoanRediscountService {
   executeLoanRediscountCommand(loanId: string | number, command: LoanRediscountCommand, payload: any): Observable<any> {
     const params = new HttpParams().set('command', command);
     return this.http.post(`/loans/${loanId}/rediscount`, payload, { params });
+  }
+
+  changeClientRate(loanId: string | number, payload: RediscountClientRateChangeRequest): Observable<any> {
+    return this.executeLoanRediscountCommand(loanId, 'changeClientRate', payload);
   }
 
   undoRediscountTransaction(loanId: string | number, txId: number): Observable<any> {
@@ -79,6 +96,23 @@ export class LoanRediscountService {
 
   applyBatchRateChange(payload: RediscountRateChangeRequest): Observable<RediscountBatchRateChangeResult> {
     return this.http.post<RediscountBatchRateChangeResult>('/rediscount-obligations/batch-change-rate', payload);
+  }
+
+  previewBatchClientRateChange(
+    params?: RediscountClientRateChangePreviewQuery
+  ): Observable<RediscountRateChangePreviewItem[]> {
+    return this.http.get<RediscountRateChangePreviewItem[]>('/rediscount-obligations/client-rate-change-preview', {
+      params: this.buildHttpParams(params)
+    });
+  }
+
+  applyBatchClientRateChange(
+    payload: RediscountBatchClientRateChangeRequest
+  ): Observable<RediscountBatchClientRateChangeResult> {
+    return this.http.post<RediscountBatchClientRateChangeResult>(
+      '/rediscount-obligations/batch-change-client-rate',
+      payload
+    );
   }
 
   private buildHttpParams(params?: object): HttpParams {

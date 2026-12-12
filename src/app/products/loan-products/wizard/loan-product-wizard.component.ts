@@ -333,7 +333,12 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
   private readonly classicMirrorSubscriptions: Subscription[] = [];
   // Bridge between the hosted Classic forms and the wizard controls its sibling steps bind to.
   // Holds the control instances currently mirrored, so re-created hosted steps are re-wired.
-  private wiredClassicControls?: { currency: unknown; multiDisburse: unknown; floatingRates: unknown };
+  private wiredClassicControls?: {
+    currency: unknown;
+    multiDisburse: unknown;
+    floatingRates: unknown;
+    repaymentFrequencyType: unknown;
+  };
 
   ngOnInit(): void {
     this.initializeForm();
@@ -381,7 +386,9 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
     const floatingRatesControl = this.loanProductTermsStep?.loanProductTermsForm?.get(
       'isLinkedToFloatingInterestRates'
     );
-    if (!currencyControl || !multiDisburseControl || !floatingRatesControl) {
+    const repaymentFrequencyTypeControl =
+      this.loanProductTermsStep?.loanProductTermsForm?.get('repaymentFrequencyType');
+    if (!currencyControl || !multiDisburseControl || !floatingRatesControl || !repaymentFrequencyTypeControl) {
       return;
     }
 
@@ -394,7 +401,8 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
     if (
       this.wiredClassicControls?.currency === currencyControl &&
       this.wiredClassicControls?.multiDisburse === multiDisburseControl &&
-      this.wiredClassicControls?.floatingRates === floatingRatesControl
+      this.wiredClassicControls?.floatingRates === floatingRatesControl &&
+      this.wiredClassicControls?.repaymentFrequencyType === repaymentFrequencyTypeControl
     ) {
       return;
     }
@@ -403,7 +411,8 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
     this.wiredClassicControls = {
       currency: currencyControl,
       multiDisburse: multiDisburseControl,
-      floatingRates: floatingRatesControl
+      floatingRates: floatingRatesControl,
+      repaymentFrequencyType: repaymentFrequencyTypeControl
     };
 
     const mirror = (key: string, value: unknown): void => {
@@ -425,6 +434,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
         [
           'isLinkedToFloatingInterestRates',
           floatingRatesControl
+        ],
+        [
+          'repaymentFrequencyType',
+          repaymentFrequencyTypeControl
         ]
       ] as const
     ).forEach(
@@ -518,6 +531,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
    */
   get floatingRatesMirrorControl(): UntypedFormControl | null {
     return (this.form?.get('isLinkedToFloatingInterestRates') as UntypedFormControl) ?? null;
+  }
+
+  get repaymentFrequencyTypeMirrorControl(): UntypedFormControl | null {
+    return (this.form?.get('repaymentFrequencyType') as UntypedFormControl) ?? null;
   }
 
   /**
@@ -803,6 +820,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
           return false;
         }
 
+        if (field.key === 'useFixed30DayPartialPeriod' && !this.isFixed30DayPartialPeriodApplicable) {
+          return false;
+        }
+
         if (
           (field.key === 'fundId' || field.key === 'rediscountFundingRate') &&
           !this.form?.get('isRediscounted')?.value
@@ -862,6 +883,25 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
    */
   private get isDaysInYearCustomStrategyApplicable(): boolean {
     return this.isAdvancedPaymentStrategy && Number(this.form?.get('daysInYearType')?.value) === DAYS_IN_YEAR_ACTUAL;
+  }
+
+  private get isFixed30DayPartialPeriodApplicable(): boolean {
+    const daysInMonthType = Number(this.form?.get('daysInMonthType')?.value);
+    const daysInYearType = Number(this.form?.get('daysInYearType')?.value);
+    const repaymentFrequencyType = Number(this.form?.get('repaymentFrequencyType')?.value);
+    const interestCalculationPeriodType = Number(this.form?.get('interestCalculationPeriodType')?.value);
+    const allowPartialPeriodInterestCalculation = !!this.form?.get('allowPartialPeriodInterestCalculation')?.value;
+    const interestCalculationEligible =
+      interestCalculationPeriodType === 0 ||
+      (interestCalculationPeriodType === INTEREST_CALCULATION_SAME_AS_REPAYMENT_PERIOD &&
+        allowPartialPeriodInterestCalculation);
+
+    return (
+      daysInMonthType === 30 &&
+      daysInYearType === 360 &&
+      repaymentFrequencyType === 2 &&
+      interestCalculationEligible
+    );
   }
 
   /**
@@ -1841,6 +1881,10 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
       this.form.patchValue({ allowPartialPeriodInterestCalculation: false }, { emitEvent: false });
     }
 
+    if (!this.isFixed30DayPartialPeriodApplicable && this.form.get('useFixed30DayPartialPeriod')?.value) {
+      this.form.patchValue({ useFixed30DayPartialPeriod: false }, { emitEvent: false });
+    }
+
     // Only a real Progressive -> Cumulative transition clears the tranche flag, mirroring Classic's
     // `patchValue({ allowFullTermForTranche: false })` in that branch.
     if (this.lastSeenProgressiveSchedule === true && !isProgressive) {
@@ -2082,6 +2126,8 @@ export class LoanProductWizardComponent implements OnInit, OnChanges, AfterViewC
         allowPartialPeriodInterestCalculation:
           this.loanProductsTemplate.allowPartialPeriodInterestCalculation ??
           INITIAL_FORM_STATE.allowPartialPeriodInterestCalculation,
+        useFixed30DayPartialPeriod:
+          this.loanProductsTemplate.useFixed30DayPartialPeriod ?? INITIAL_FORM_STATE.useFixed30DayPartialPeriod,
         isEqualAmortization: this.loanProductsTemplate.isEqualAmortization ?? INITIAL_FORM_STATE.isEqualAmortization,
         interestCalculationPeriodType:
           this.loanProductsTemplate.interestCalculationPeriodType?.id ??

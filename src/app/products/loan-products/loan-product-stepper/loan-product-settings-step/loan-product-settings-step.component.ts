@@ -6,7 +6,18 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { ChangeDetectionStrategy, Component, OnInit, Input, Output, EventEmitter, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  inject
+} from '@angular/core';
+import { Subscription } from 'rxjs';
 import { UntypedFormGroup, UntypedFormBuilder, Validators, UntypedFormControl } from '@angular/forms';
 import { LoanProducts } from '../../loan-products';
 import { rangeValidator } from 'app/shared/validators/percentage.validator';
@@ -45,9 +56,11 @@ import { InputPositiveIntegerComponent } from 'app/shared/input-positive-integer
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LoanProductSettingsStepComponent extends LoanProductBaseComponent implements OnInit {
+export class LoanProductSettingsStepComponent extends LoanProductBaseComponent implements OnInit, OnDestroy {
   private formBuilder = inject(UntypedFormBuilder);
   private processingStrategyService = inject(ProcessingStrategyService);
+  private cdr = inject(ChangeDetectorRef);
+  private readonly subscriptions: Subscription[] = [];
 
   DAYS_BEFORE_REPAYMENT_IS_DUE = LoanProducts.DAYS_BEFORE_REPAYMENT_IS_DUE;
   DAYS_AFTER_REPAYMENT_IS_OVERDUE = LoanProducts.DAYS_AFTER_REPAYMENT_IS_OVERDUE;
@@ -55,6 +68,7 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
   @Input() toEdit: boolean;
   @Input() loanProductsTemplate: any;
   @Input() isLinkedToFloatingInterestRates: UntypedFormControl | null;
+  @Input() repaymentFrequencyType: UntypedFormControl | null;
   @Output() advancePaymentStrategy = new EventEmitter<string>();
 
   loanProductSettingsForm: UntypedFormGroup;
@@ -109,6 +123,13 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
           this.loanProductSettingsForm.get('allowPartialPeriodInterestCalculation').setValue(true);
         }
       });
+      if (this.repaymentFrequencyType) {
+        this.subscriptions.push(
+          this.repaymentFrequencyType.valueChanges.subscribe(() => {
+            this.syncUseFixed30DayPartialPeriod();
+          })
+        );
+      }
     }
     let transactionProcessingStrategyCode: string | null = null;
 
@@ -146,6 +167,7 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
         isEqualAmortization: this.loanProductsTemplate.isEqualAmortization,
         interestCalculationPeriodType: this.loanProductsTemplate.interestCalculationPeriodType.id,
         allowPartialPeriodInterestCalculation: this.loanProductsTemplate.allowPartialPeriodInterestCalculation,
+        useFixed30DayPartialPeriod: this.loanProductsTemplate.useFixed30DayPartialPeriod ?? false,
         transactionProcessingStrategyCode: transactionProcessingStrategyCode,
         graceOnPrincipalPayment: this.loanProductsTemplate.graceOnPrincipalPayment,
         graceOnInterestPayment: this.loanProductsTemplate.graceOnInterestPayment,
@@ -409,6 +431,7 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
         allowFullTermForTranche: [false],
         allowAttributeConfiguration: [true],
         allowPartialPeriodInterestCalculation: [false],
+        useFixed30DayPartialPeriod: [false],
         allowAttributeOverrides: this.formBuilder.group({
           amortizationType: [true],
           interestType: [true],
@@ -520,6 +543,11 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
             this.loanProductSettingsForm.removeControl('daysInYearCustomStrategy');
           }
         }
+        this.syncUseFixed30DayPartialPeriod();
+      });
+
+      this.loanProductSettingsForm.get('daysInMonthType').valueChanges.subscribe(() => {
+        this.syncUseFixed30DayPartialPeriod();
       });
 
       this.loanProductSettingsForm
@@ -528,7 +556,12 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
           if (interestCalculationPeriodType === 0) {
             this.loanProductSettingsForm.patchValue({ allowPartialPeriodInterestCalculation: false });
           }
+          this.syncUseFixed30DayPartialPeriod();
         });
+
+      this.loanProductSettingsForm.get('allowPartialPeriodInterestCalculation').valueChanges.subscribe(() => {
+        this.syncUseFixed30DayPartialPeriod();
+      });
 
       this.loanProductSettingsForm
         .get('allowVariableInstallments')
@@ -953,6 +986,50 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
   get selectedNearBreach(): NearBreach | undefined {
     const id = this.loanProductSettingsForm.get('nearBreachId')?.value;
     return id ? (this.nearBreachOptions ? this.nearBreachOptions.find((b) => b.id === id) : undefined) : undefined;
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.forEach((subscription) => subscription.unsubscribe());
+  }
+
+  get canUseFixed30DayPartialPeriod(): boolean {
+    if (!this.loanProductService.isLoanProduct || !this.loanProductSettingsForm) {
+      return false;
+    }
+    const daysInMonthType = Number(this.loanProductSettingsForm.get('daysInMonthType')?.value);
+    const daysInYearType = Number(this.loanProductSettingsForm.get('daysInYearType')?.value);
+    const rawRepaymentFreq = this.repaymentFrequencyType?.value;
+    const repaymentFrequencyType = Number(
+      rawRepaymentFreq !== '' && rawRepaymentFreq !== null && rawRepaymentFreq !== undefined
+        ? rawRepaymentFreq
+        : this.loanProductsTemplate?.repaymentFrequencyType?.id
+    );
+    const interestCalculationPeriodType = Number(
+      this.loanProductSettingsForm.get('interestCalculationPeriodType')?.value
+    );
+    const allowPartialPeriodInterestCalculation = !!this.loanProductSettingsForm.get(
+      'allowPartialPeriodInterestCalculation'
+    )?.value;
+    const interestCalculationEligible =
+      interestCalculationPeriodType === 0 ||
+      (interestCalculationPeriodType === 1 && allowPartialPeriodInterestCalculation);
+
+    return (
+      daysInMonthType === 30 &&
+      daysInYearType === 360 &&
+      repaymentFrequencyType === 2 &&
+      interestCalculationEligible
+    );
+  }
+
+  private syncUseFixed30DayPartialPeriod(): void {
+    if (!this.loanProductSettingsForm) {
+      return;
+    }
+    if (!this.canUseFixed30DayPartialPeriod && this.loanProductSettingsForm.get('useFixed30DayPartialPeriod')?.value) {
+      this.loanProductSettingsForm.patchValue({ useFixed30DayPartialPeriod: false }, { emitEvent: false });
+    }
+    this.cdr.markForCheck();
   }
 
   get loanProductSettings() {

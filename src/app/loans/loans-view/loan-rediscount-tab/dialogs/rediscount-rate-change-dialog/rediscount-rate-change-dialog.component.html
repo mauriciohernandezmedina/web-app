@@ -10,6 +10,18 @@
 
 <div mat-dialog-content>
   <form [formGroup]="rateChangeForm" class="layout-column dialog-form">
+    <div class="pass-to-client-group">
+      <label class="group-label">{{ 'labels.inputs.Rate Change Mode' | translate }}</label>
+      <mat-radio-group formControlName="mode" class="layout-column radio-options" data-testid="rate-change-mode-group">
+        <mat-radio-button value="FUNDING_RATE" data-testid="mode-funding-rate">
+          {{ 'labels.text.Change Fund Funding Rate' | translate }}
+        </mat-radio-button>
+        <mat-radio-button value="CLIENT_RATE" data-testid="mode-client-rate">
+          {{ 'labels.text.Change Client Rate and Intermediation Margin' | translate }}
+        </mat-radio-button>
+      </mat-radio-group>
+    </div>
+
     <mat-form-field (click)="effectiveDatePicker.open()">
       <mat-label>{{ 'labels.inputs.Effective From Date' | translate }}</mat-label>
       <input
@@ -29,34 +41,89 @@
       }
     </mat-form-field>
 
-    <mat-form-field>
-      <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
-      <input matInput type="number" step="0.01" formControlName="newFundingAnnualRate" required />
-      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('required')) {
-        <mat-error>
-          {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
-          <strong>{{ 'labels.commons.required' | translate }}</strong>
-        </mat-error>
-      }
-      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('min')) {
-        <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
-      }
-      @if (rateChangeForm.controls.newFundingAnnualRate.hasError('exceedsClientRate')) {
-        <mat-error>{{ 'labels.text.Funding rate cannot exceed current client rate' | translate }}</mat-error>
-      }
-    </mat-form-field>
+    @if (!isClientRateMode) {
+      <mat-form-field>
+        <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
+        <input matInput type="number" step="0.01" formControlName="newFundingAnnualRate" required />
+        @if (rateChangeForm.controls.newFundingAnnualRate.hasError('required')) {
+          <mat-error>
+            {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+            <strong>{{ 'labels.commons.required' | translate }}</strong>
+          </mat-error>
+        }
+        @if (rateChangeForm.controls.newFundingAnnualRate.hasError('min')) {
+          <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
+        }
+        @if (rateChangeForm.controls.newFundingAnnualRate.hasError('exceedsClientRate')) {
+          <mat-error>{{ 'labels.text.Funding rate cannot exceed current client rate' | translate }}</mat-error>
+        }
+      </mat-form-field>
 
-    <div class="pass-to-client-group">
-      <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
-      <mat-radio-group formControlName="passToClient" class="layout-column radio-options">
-        <mat-radio-button [value]="false">
-          {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
-        </mat-radio-button>
-        <mat-radio-button [value]="true">
-          {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
-        </mat-radio-button>
-      </mat-radio-group>
-    </div>
+      <div class="pass-to-client-group">
+        <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
+        <mat-radio-group formControlName="passToClient" class="layout-column radio-options">
+          <mat-radio-button [value]="false">
+            {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
+          </mat-radio-button>
+          <mat-radio-button [value]="true">
+            {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
+          </mat-radio-button>
+        </mat-radio-group>
+      </div>
+    } @else {
+      <div class="fixed-rate-banner" data-testid="fixed-funding-rate-notice">
+        <span>{{ 'labels.text.Fund funding rate remains fixed' | translate }}:</span>
+        <strong>{{ data.currentFundingRate | number: '1.2-4' }}%</strong>
+      </div>
+
+      <mat-form-field>
+        <mat-label>{{ 'labels.inputs.New Client Annual Rate' | translate }} (%)</mat-label>
+        <input
+          matInput
+          type="number"
+          step="0.01"
+          formControlName="newClientAnnualRate"
+          data-testid="input-new-client-rate"
+          required
+        />
+        @if (rateChangeForm.controls.newClientAnnualRate.hasError('required')) {
+          <mat-error>
+            {{ 'labels.inputs.New Client Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+            <strong>{{ 'labels.commons.required' | translate }}</strong>
+          </mat-error>
+        }
+        @if (rateChangeForm.controls.newClientAnnualRate.hasError('min')) {
+          <mat-error>{{ 'labels.text.Client rate must be greater than zero' | translate }}</mat-error>
+        }
+        @if (rateChangeForm.controls.newClientAnnualRate.hasError('belowFundingRate')) {
+          <mat-error>{{ 'labels.text.Client rate cannot be lower than funding rate' | translate }}</mat-error>
+        }
+        @if (rateChangeForm.controls.newClientAnnualRate.hasError('clientRateUnchanged')) {
+          <mat-error>{{ 'labels.text.New client rate must differ from current client rate' | translate }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ 'labels.inputs.New Intermediation Margin' | translate }} (%)</mat-label>
+        <input
+          matInput
+          type="number"
+          step="0.01"
+          formControlName="newIntermediationMargin"
+          data-testid="input-new-margin"
+          required
+        />
+        @if (rateChangeForm.controls.newIntermediationMargin.hasError('required')) {
+          <mat-error>
+            {{ 'labels.inputs.New Intermediation Margin' | translate }} {{ 'labels.commons.is' | translate }}
+            <strong>{{ 'labels.commons.required' | translate }}</strong>
+          </mat-error>
+        }
+        @if (rateChangeForm.controls.newIntermediationMargin.hasError('min')) {
+          <mat-error>{{ 'labels.text.Intermediation margin cannot be negative' | translate }}</mat-error>
+        }
+      </mat-form-field>
+    }
 
     <div class="rate-preview-box">
       <div class="preview-title">{{ 'labels.heading.Rate Change Preview' | translate }}</div>
@@ -66,8 +133,8 @@
           <strong>{{ data.currentFundingRate | number: '1.2-4' }}%</strong>
         </div>
         <div>
-          <span class="preview-label">{{ 'labels.inputs.New Funding Annual Rate' | translate }}:</span>
-          <strong>{{ rateChangeForm.controls.newFundingAnnualRate.value ?? 0 | number: '1.2-4' }}%</strong>
+          <span class="preview-label">{{ 'labels.inputs.Projected Funding Rate' | translate }}:</span>
+          <strong>{{ projectedFundingRate | number: '1.2-4' }}%</strong>
         </div>
         <div>
           <span class="preview-label">{{ 'labels.inputs.Projected Client Rate' | translate }}:</span>

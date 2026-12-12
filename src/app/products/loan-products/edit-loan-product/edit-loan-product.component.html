@@ -64,6 +64,9 @@
         [isLinkedToFloatingInterestRates]="
           loanProductService.isLoanProduct ? loanProductTermsForm.get('isLinkedToFloatingInterestRates') : null
         "
+        [repaymentFrequencyType]="
+          loanProductService.isLoanProduct ? loanProductTermsForm.get('repaymentFrequencyType') : null
+        "
         (advancePaymentStrategy)="advancePaymentStrategy($event)"
       >
       </mifosx-loan-product-settings-step>

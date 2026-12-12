@@ -244,6 +244,18 @@
         <mat-tab [label]="'labels.heading.Batch Rate Change' | translate">
           <div class="tab-content">
             <form [formGroup]="rateChangeForm" (ngSubmit)="previewRateChange()" class="filter-grid">
+              <div class="radio-section">
+                <label class="group-label">{{ 'labels.inputs.Rate Change Mode' | translate }}</label>
+                <mat-radio-group formControlName="mode" class="radio-group" data-testid="batch-rate-mode-group">
+                  <mat-radio-button value="FUNDING_RATE" data-testid="batch-mode-funding-rate">
+                    {{ 'labels.text.Change Fund Funding Rate' | translate }}
+                  </mat-radio-button>
+                  <mat-radio-button value="CLIENT_RATE" data-testid="batch-mode-client-rate">
+                    {{ 'labels.text.Change Client Rate and Intermediation Margin' | translate }}
+                  </mat-radio-button>
+                </mat-radio-group>
+              </div>
+
               <mat-form-field>
                 <mat-label>{{ 'labels.inputs.Fund' | translate }}</mat-label>
                 <mat-select formControlName="fundId">
@@ -264,6 +276,18 @@
                 </mat-select>
               </mat-form-field>
 
+              @if (isClientRateMode) {
+                <mat-form-field>
+                  <mat-label>{{ 'labels.inputs.Client Type' | translate }}</mat-label>
+                  <mat-select formControlName="clientTypeId" data-testid="select-client-type">
+                    <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+                    @for (clientType of clientTypes; track clientType.id) {
+                      <mat-option [value]="clientType.id">{{ clientType.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+
               <mat-form-field>
                 <mat-label>{{ 'labels.inputs.Effective From Date' | translate }}</mat-label>
                 <input matInput [matDatepicker]="effectiveDatePicker" formControlName="effectiveFromDate" required />
@@ -277,31 +301,54 @@
                 }
               </mat-form-field>
 
-              <mat-form-field>
-                <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
-                <input type="number" step="0.0001" matInput formControlName="newFundingAnnualRate" required />
-                @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('required')) {
-                  <mat-error>
-                    {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
-                    <strong>{{ 'labels.commons.required' | translate }}</strong>
-                  </mat-error>
-                }
-                @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('min')) {
-                  <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
-                }
-              </mat-form-field>
+              @if (!isClientRateMode) {
+                <mat-form-field>
+                  <mat-label>{{ 'labels.inputs.New Funding Annual Rate' | translate }} (%)</mat-label>
+                  <input type="number" step="0.0001" matInput formControlName="newFundingAnnualRate" required />
+                  @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('required')) {
+                    <mat-error>
+                      {{ 'labels.inputs.New Funding Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+                      <strong>{{ 'labels.commons.required' | translate }}</strong>
+                    </mat-error>
+                  }
+                  @if (rateChangeForm.get('newFundingAnnualRate')?.hasError('min')) {
+                    <mat-error>{{ 'labels.text.Funding rate must be greater than zero' | translate }}</mat-error>
+                  }
+                </mat-form-field>
 
-              <div class="radio-section">
-                <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
-                <mat-radio-group formControlName="passToClient" class="radio-group">
-                  <mat-radio-button [value]="false">
-                    {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
-                  </mat-radio-button>
-                  <mat-radio-button [value]="true">
-                    {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
-                  </mat-radio-button>
-                </mat-radio-group>
-              </div>
+                <div class="radio-section">
+                  <label class="group-label">{{ 'labels.inputs.Pass Rate Change To Client' | translate }}</label>
+                  <mat-radio-group formControlName="passToClient" class="radio-group">
+                    <mat-radio-button [value]="false">
+                      {{ 'labels.text.Keep client rate and adjust intermediation margin' | translate }}
+                    </mat-radio-button>
+                    <mat-radio-button [value]="true">
+                      {{ 'labels.text.Pass funding rate change to client preserving margin' | translate }}
+                    </mat-radio-button>
+                  </mat-radio-group>
+                </div>
+              } @else {
+                <mat-form-field>
+                  <mat-label>{{ 'labels.inputs.New Client Annual Rate' | translate }} (%)</mat-label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    matInput
+                    formControlName="newClientAnnualRate"
+                    data-testid="input-batch-new-client-rate"
+                    required
+                  />
+                  @if (rateChangeForm.get('newClientAnnualRate')?.hasError('required')) {
+                    <mat-error>
+                      {{ 'labels.inputs.New Client Annual Rate' | translate }} {{ 'labels.commons.is' | translate }}
+                      <strong>{{ 'labels.commons.required' | translate }}</strong>
+                    </mat-error>
+                  }
+                  @if (rateChangeForm.get('newClientAnnualRate')?.hasError('min')) {
+                    <mat-error>{{ 'labels.text.Client rate must be greater than zero' | translate }}</mat-error>
+                  }
+                </mat-form-field>
+              }
 
               <div class="filter-actions">
                 <button
@@ -320,7 +367,7 @@
                   type="button"
                   *mifosxHasPermission="'CHANGERATE_LOANREDISCOUNT'"
                   data-testid="btn-apply-rate-change"
-                  [disabled]="rateChangeForm.invalid || eligibleRateChangeItems.length === 0 || isApplyingRateChange"
+                  [disabled]="rateChangeForm.invalid || targetRateChangeLoanIds.length === 0 || isApplyingRateChange"
                   (click)="applyRateChange()"
                 >
                   <fa-icon icon="percent" class="m-r-8"></fa-icon>
@@ -335,6 +382,29 @@
 
             <div class="table-wrapper">
               <table mat-table [dataSource]="ratePreviewItems" class="flex-100" data-testid="rate-preview-table">
+                <ng-container matColumnDef="select">
+                  <th mat-header-cell *matHeaderCellDef>
+                    <mat-checkbox
+                      data-testid="rate-preview-master-checkbox"
+                      (change)="$event ? masterToggleRatePreview() : null"
+                      [checked]="ratePreviewSelection.hasValue() && isAllEligibleRatePreviewSelected()"
+                      [indeterminate]="ratePreviewSelection.hasValue() && !isAllEligibleRatePreviewSelected()"
+                      [disabled]="eligibleRateChangeItems.length === 0"
+                    >
+                    </mat-checkbox>
+                  </th>
+                  <td mat-cell *matCellDef="let item">
+                    <mat-checkbox
+                      [attr.data-testid]="'rate-preview-checkbox-' + item.loanId"
+                      (click)="$event.stopPropagation()"
+                      (change)="$event ? toggleRatePreviewRow(item) : null"
+                      [checked]="ratePreviewSelection.isSelected(item)"
+                      [disabled]="!item.eligible"
+                    >
+                    </mat-checkbox>
+                  </td>
+                </ng-container>
+
                 <ng-container matColumnDef="loanAccountNo">
                   <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Loan Account No' | translate }}</th>
                   <td mat-cell *matCellDef="let item">{{ item.loanAccountNo }}</td>
@@ -391,6 +461,15 @@
                   </td>
                 </ng-container>
 
+                <ng-container matColumnDef="projectedMargin">
+                  <th mat-header-cell class="r-amount" *matHeaderCellDef>
+                    {{ 'labels.inputs.Projected Margin' | translate }}
+                  </th>
+                  <td mat-cell class="r-amount" *matCellDef="let item">
+                    {{ getProjectedMargin(item) | number: '1.2-4' }}%
+                  </td>
+                </ng-container>
+
                 <ng-container matColumnDef="affectedInstallmentsCount">
                   <th mat-header-cell class="center" *matHeaderCellDef>
                     {{ 'labels.inputs.Affected Installments' | translate }}
@@ -411,11 +490,11 @@
 
                 <ng-container matColumnDef="ineligibleReason">
                   <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Ineligible Reason' | translate }}</th>
-                  <td mat-cell *matCellDef="let item">{{ item.ineligibleReason || '-' }}</td>
+                  <td mat-cell *matCellDef="let item">{{ formatIneligibleReason(item.ineligibleReason) }}</td>
                 </ng-container>
 
-                <tr mat-header-row *matHeaderRowDef="ratePreviewColumns"></tr>
-                <tr mat-row *matRowDef="let row; columns: ratePreviewColumns"></tr>
+                <tr mat-header-row *matHeaderRowDef="displayedRatePreviewColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedRatePreviewColumns"></tr>
               </table>
 
               @if (!isLoadingPreview && ratePreviewItems.length === 0) {

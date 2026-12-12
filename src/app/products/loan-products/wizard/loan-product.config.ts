@@ -354,6 +354,7 @@ export const VALUE_MAP: Record<string, Record<string, string>> = {
   isRediscounted: { true: 'Yes', false: 'No' },
   isInterestRecalculationEnabled: { true: 'Enabled', false: 'Disabled' },
   allowPartialPeriodInterestCalculation: { true: 'Yes', false: 'No' },
+  useFixed30DayPartialPeriod: { true: 'Yes', false: 'No' },
   isEqualAmortization: { true: 'Yes', false: 'No' },
   // Only the "None" choice: every real bucket is named by the tenant, so the Review resolves its
   // label from the field's template-sourced options (`formatFieldValue`) rather than from a static
@@ -665,6 +666,11 @@ export const FORM_STEPS: FormStep[] = [
         // interest calculation OR this set to true.
         label: 'labels.inputs.Calculate interest for exact days in partial period',
         key: 'allowPartialPeriodInterestCalculation',
+        type: 'checkbox'
+      },
+      {
+        label: 'labels.inputs.Use fixed 30-day denominator for partial periods (30/360)',
+        key: 'useFixed30DayPartialPeriod',
         type: 'checkbox'
       },
       { label: 'labels.inputs.Is Equal Amortization', key: 'isEqualAmortization', type: 'checkbox' },
@@ -1148,6 +1154,7 @@ export const INITIAL_FORM_STATE: Record<string, string | number | boolean | null
   amortizationType: 1,
   interestType: 0,
   allowPartialPeriodInterestCalculation: true,
+  useFixed30DayPartialPeriod: false,
   isEqualAmortization: false,
   interestCalculationPeriodType: 1,
   loanScheduleType: 'Progressive',

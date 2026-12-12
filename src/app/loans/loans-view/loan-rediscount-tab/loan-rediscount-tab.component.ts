@@ -328,10 +328,21 @@ export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent impl
         if (!result?.confirm) {
           return;
         }
+        const effectiveFromDate = result.payload?.effectiveFromDate ?? result.effectiveFromDate;
+        if (result.mode === 'CLIENT_RATE') {
+          const payload: Record<string, unknown> = {
+            effectiveFromDate: this.formatPayloadDate(effectiveFromDate),
+            newClientAnnualRate: Number(result.payload?.newClientAnnualRate ?? result.newClientAnnualRate),
+            dateFormat: this.dateFormat,
+            locale: this.locale
+          };
+          this.executeCommand('changeClientRate', payload);
+          return;
+        }
         const payload: Record<string, unknown> = {
-          effectiveFromDate: this.formatPayloadDate(result.effectiveFromDate),
-          newFundingAnnualRate: Number(result.newFundingAnnualRate),
-          passToClient: Boolean(result.passToClient),
+          effectiveFromDate: this.formatPayloadDate(effectiveFromDate),
+          newFundingAnnualRate: Number(result.payload?.newFundingAnnualRate ?? result.newFundingAnnualRate),
+          passToClient: Boolean(result.payload?.passToClient ?? result.passToClient),
           dateFormat: this.dateFormat,
           locale: this.locale
         };
@@ -383,11 +394,12 @@ export class LoanRediscountTabComponent extends LoanAccountTabBaseComponent impl
       .executeLoanRediscountCommand(this.loanId, command, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (command === 'changeRate' && Boolean(payload['passToClient'])) {
+        if ((command === 'changeRate' && Boolean(payload['passToClient'])) || command === 'changeClientRate') {
           super.reload();
         } else {
           this.reloadRediscount();
         }
+        this.cdr.markForCheck();
       });
   }
 

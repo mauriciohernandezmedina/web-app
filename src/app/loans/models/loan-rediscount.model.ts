@@ -12,6 +12,8 @@ export type RediscountActivationMode = 'SIMULTANEOUS' | 'POST_DISBURSEMENT';
 
 export type RediscountPrepayRecalculationStrategy = 'SYNC_CLIENT_SCHEDULE' | 'REDUCE_TERM' | 'REDUCE_INSTALLMENT';
 
+export type RediscountRateChangeMode = 'FUNDING_RATE' | 'CLIENT_RATE';
+
 export interface LoanRediscountInstallment {
   id: number;
   obligationId: number;
@@ -177,6 +179,34 @@ export interface RediscountRateChangePreviewItem {
 export interface RediscountBatchRateChangeResult {
   effectiveFromDate: number[];
   newFundingAnnualRate: number;
+  passToClient: boolean;
+  matchedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  updatedLoanIds: number[];
+}
+
+export interface RediscountClientRateChangeRequest {
+  effectiveFromDate: string;
+  newClientAnnualRate: number;
+  dateFormat?: string;
+  locale?: string;
+}
+
+export interface RediscountBatchClientRateChangeRequest {
+  fundId?: number | null;
+  productId?: number | null;
+  clientTypeId?: number | null;
+  loanIds?: number[];
+  effectiveFromDate: string;
+  newClientAnnualRate: number;
+  dateFormat?: string;
+  locale?: string;
+}
+
+export interface RediscountBatchClientRateChangeResult {
+  effectiveFromDate: number[];
+  newClientAnnualRate: number;
   passToClient: boolean;
   matchedCount: number;
   updatedCount: number;

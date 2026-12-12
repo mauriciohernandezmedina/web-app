@@ -36,17 +36,21 @@ import { FormatNumberPipe } from '@pipes/format-number.pipe';
 import { AlertService } from 'app/core/alert/alert.service';
 import { Dates } from 'app/core/utils/dates';
 import {
+  RediscountBatchClientRateChangeRequest,
   RediscountBatchPayRequest,
   RediscountDueInstallmentItem,
+  RediscountRateChangeMode,
   RediscountRateChangePreviewItem,
   RediscountRateChangeRequest
 } from 'app/loans/models/loan-rediscount.model';
 import {
   LoanRediscountService,
+  RediscountClientRateChangePreviewQuery,
   RediscountDueInstallmentsQuery,
   RediscountRateChangePreviewQuery
 } from 'app/loans/services/loan-rediscount.service';
 import { SettingsService } from 'app/settings/settings.service';
+import { SystemService } from 'app/system/system.service';
 import { ConfirmationDialogComponent } from 'app/shared/confirmation-dialog/confirmation-dialog.component';
 import { FormDialogComponent } from 'app/shared/form-dialog/form-dialog.component';
 import { DatepickerBase } from 'app/shared/form-dialog/formfield/model/datepicker-base';
@@ -56,6 +60,7 @@ import { SelectBase } from 'app/shared/form-dialog/formfield/model/select-base';
 import { STANDALONE_SHARED_IMPORTS } from 'app/standalone-shared.module';
 import { jsPDF, jsPDFOptions } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { catchError, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'mifosx-rediscount-obligations',
@@ -98,10 +103,12 @@ export class RediscountObligationsComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly translateService = inject(TranslateService);
   private readonly alertService = inject(AlertService);
+  private readonly systemService = inject(SystemService, { optional: true });
 
   funds: any[] = [];
   loanProducts: any[] = [];
   paymentTypes: any[] = [];
+  clientTypes: any[] = [];
 
   filterForm!: FormGroup;
   rateChangeForm!: FormGroup;
@@ -109,6 +116,7 @@ export class RediscountObligationsComponent implements OnInit {
   dueInstallments: RediscountDueInstallmentItem[] = [];
   selection = new SelectionModel<RediscountDueInstallmentItem>(true, []);
   ratePreviewItems: RediscountRateChangePreviewItem[] = [];
+  ratePreviewSelection = new SelectionModel<RediscountRateChangePreviewItem>(true, []);
 
   isLoadingDue = false;
   isSubmittingBatchPay = false;
@@ -139,6 +147,7 @@ export class RediscountObligationsComponent implements OnInit {
     'currentClientRate',
     'projectedFundingRate',
     'projectedClientRate',
+    'projectedMargin',
     'affectedInstallmentsCount',
     'eligible',
     'ineligibleReason'
@@ -154,6 +163,7 @@ export class RediscountObligationsComponent implements OnInit {
       this.cdr.markForCheck();
     });
 
+    this.loadClientTypes();
     this.loadDueInstallments();
   }
 
@@ -179,6 +189,64 @@ export class RediscountObligationsComponent implements OnInit {
 
   get eligibleRateChangeItems(): RediscountRateChangePreviewItem[] {
     return this.ratePreviewItems.filter((item) => item.eligible);
+  }
+
+  get rateChangeMode(): RediscountRateChangeMode {
+    return (this.rateChangeForm?.get('mode')?.value as RediscountRateChangeMode) || 'FUNDING_RATE';
+  }
+
+  get isClientRateMode(): boolean {
+    return this.rateChangeMode === 'CLIENT_RATE';
+  }
+
+  get displayedRatePreviewColumns(): string[] {
+    return this.isClientRateMode ? [
+          'select',
+          ...this.ratePreviewColumns
+        ] : this.ratePreviewColumns;
+  }
+
+  get targetRateChangeLoanIds(): number[] {
+    if (this.isClientRateMode && this.ratePreviewSelection.selected.length > 0) {
+      return this.ratePreviewSelection.selected.map((item) => item.loanId);
+    }
+    return this.eligibleRateChangeItems.map((item) => item.loanId);
+  }
+
+  isAllEligibleRatePreviewSelected(): boolean {
+    const eligible = this.eligibleRateChangeItems;
+    return eligible.length > 0 && this.ratePreviewSelection.selected.length === eligible.length;
+  }
+
+  masterToggleRatePreview(): void {
+    if (this.isAllEligibleRatePreviewSelected()) {
+      this.ratePreviewSelection.clear();
+    } else {
+      this.ratePreviewSelection.clear();
+      this.eligibleRateChangeItems.forEach((item) => this.ratePreviewSelection.select(item));
+    }
+    this.cdr.markForCheck();
+  }
+
+  toggleRatePreviewRow(item: RediscountRateChangePreviewItem): void {
+    if (!item.eligible) {
+      return;
+    }
+    this.ratePreviewSelection.toggle(item);
+    this.cdr.markForCheck();
+  }
+
+  getProjectedMargin(item: RediscountRateChangePreviewItem): number {
+    return Number((Number(item.projectedClientRate ?? 0) - Number(item.projectedFundingRate ?? 0)).toFixed(6));
+  }
+
+  formatIneligibleReason(reason?: string | null): string {
+    if (!reason) {
+      return '-';
+    }
+    const key = `labels.text.${reason}`;
+    const translated = this.translateService.instant(key);
+    return translated !== key ? translated : reason;
   }
 
   isAllSelected(): boolean {
@@ -518,6 +586,45 @@ export class RediscountObligationsComponent implements OnInit {
     }
 
     const val = this.rateChangeForm.value;
+    this.isLoadingPreview = true;
+    this.cdr.markForCheck();
+
+    if (this.isClientRateMode) {
+      const query: RediscountClientRateChangePreviewQuery = {
+        effectiveFromDate: this.dateUtils.formatDate(val.effectiveFromDate, this.dateFormat),
+        newClientAnnualRate: Number(val.newClientAnnualRate),
+        dateFormat: this.dateFormat,
+        locale: this.locale
+      };
+
+      if (val.fundId !== null && val.fundId !== undefined && val.fundId !== '') {
+        query.fundId = Number(val.fundId);
+      }
+      if (val.productId !== null && val.productId !== undefined && val.productId !== '') {
+        query.productId = Number(val.productId);
+      }
+      if (val.clientTypeId !== null && val.clientTypeId !== undefined && val.clientTypeId !== '') {
+        query.clientTypeId = Number(val.clientTypeId);
+      }
+
+      this.loanRediscountService
+        .previewBatchClientRateChange(query)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (items) => {
+            this.ratePreviewItems = [...(items ?? [])];
+            this.ratePreviewSelection.clear();
+            this.isLoadingPreview = false;
+            this.cdr.markForCheck();
+          },
+          error: () => {
+            this.isLoadingPreview = false;
+            this.cdr.markForCheck();
+          }
+        });
+      return;
+    }
+
     const query: RediscountRateChangePreviewQuery = {
       effectiveFromDate: this.dateUtils.formatDate(val.effectiveFromDate, this.dateFormat),
       newFundingAnnualRate: Number(val.newFundingAnnualRate),
@@ -533,15 +640,13 @@ export class RediscountObligationsComponent implements OnInit {
       query.productId = Number(val.productId);
     }
 
-    this.isLoadingPreview = true;
-    this.cdr.markForCheck();
-
     this.loanRediscountService
       .previewBatchRateChange(query)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (items) => {
           this.ratePreviewItems = [...(items ?? [])];
+          this.ratePreviewSelection.clear();
           this.isLoadingPreview = false;
           this.cdr.markForCheck();
         },
@@ -553,15 +658,15 @@ export class RediscountObligationsComponent implements OnInit {
   }
 
   applyRateChange(): void {
-    const eligibleIds = this.eligibleRateChangeItems.map((item) => item.loanId);
-    if (this.rateChangeForm.invalid || eligibleIds.length === 0) {
+    const targetIds = this.targetRateChangeLoanIds;
+    if (this.rateChangeForm.invalid || targetIds.length === 0) {
       return;
     }
 
     const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         heading: this.translateService.instant('labels.heading.Apply Batch Rate Change'),
-        dialogContext: `${this.translateService.instant('labels.dialogContext.Are you sure you want to apply this rate change to')} ${eligibleIds.length} ${this.translateService.instant('labels.text.eligible loans')}`,
+        dialogContext: `${this.translateService.instant('labels.dialogContext.Are you sure you want to apply this rate change to')} ${targetIds.length} ${this.translateService.instant('labels.text.eligible loans')}`,
         type: 'Mild'
       }
     });
@@ -575,8 +680,52 @@ export class RediscountObligationsComponent implements OnInit {
         }
 
         const val = this.rateChangeForm.value;
+        this.isApplyingRateChange = true;
+        this.cdr.markForCheck();
+
+        if (this.isClientRateMode) {
+          const payload: RediscountBatchClientRateChangeRequest = {
+            loanIds: targetIds,
+            effectiveFromDate: this.dateUtils.formatDate(val.effectiveFromDate, this.dateFormat),
+            newClientAnnualRate: Number(val.newClientAnnualRate),
+            dateFormat: this.dateFormat,
+            locale: this.locale
+          };
+
+          if (val.fundId !== null && val.fundId !== undefined && val.fundId !== '') {
+            payload.fundId = Number(val.fundId);
+          }
+          if (val.productId !== null && val.productId !== undefined && val.productId !== '') {
+            payload.productId = Number(val.productId);
+          }
+          if (val.clientTypeId !== null && val.clientTypeId !== undefined && val.clientTypeId !== '') {
+            payload.clientTypeId = Number(val.clientTypeId);
+          }
+
+          this.loanRediscountService
+            .applyBatchClientRateChange(payload)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (result) => {
+                this.isApplyingRateChange = false;
+                this.alertService.alert({
+                  type: 'Rediscount Batch Rate Change',
+                  message: `${this.translateService.instant('labels.text.Batch rate change applied')}: ${result?.updatedCount ?? targetIds.length}`
+                });
+                this.previewRateChange();
+                this.loadDueInstallments();
+                this.cdr.markForCheck();
+              },
+              error: () => {
+                this.isApplyingRateChange = false;
+                this.cdr.markForCheck();
+              }
+            });
+          return;
+        }
+
         const payload: RediscountRateChangeRequest = {
-          loanIds: eligibleIds,
+          loanIds: targetIds,
           effectiveFromDate: this.dateUtils.formatDate(val.effectiveFromDate, this.dateFormat),
           newFundingAnnualRate: Number(val.newFundingAnnualRate),
           passToClient: Boolean(val.passToClient),
@@ -591,9 +740,6 @@ export class RediscountObligationsComponent implements OnInit {
           payload.productId = Number(val.productId);
         }
 
-        this.isApplyingRateChange = true;
-        this.cdr.markForCheck();
-
         this.loanRediscountService
           .applyBatchRateChange(payload)
           .pipe(takeUntilDestroyed(this.destroyRef))
@@ -602,7 +748,7 @@ export class RediscountObligationsComponent implements OnInit {
               this.isApplyingRateChange = false;
               this.alertService.alert({
                 type: 'Rediscount Batch Rate Change',
-                message: `${this.translateService.instant('labels.text.Batch rate change applied')}: ${result?.updatedCount ?? eligibleIds.length}`
+                message: `${this.translateService.instant('labels.text.Batch rate change applied')}: ${result?.updatedCount ?? targetIds.length}`
               });
               this.previewRateChange();
               this.loadDueInstallments();
@@ -641,8 +787,10 @@ export class RediscountObligationsComponent implements OnInit {
     });
 
     this.rateChangeForm = this.fb.group({
+      mode: ['FUNDING_RATE'],
       fundId: [null],
       productId: [null],
+      clientTypeId: [null],
       effectiveFromDate: [
         this.validBusinessDate,
         [Validators.required]
@@ -654,15 +802,70 @@ export class RediscountObligationsComponent implements OnInit {
           Validators.min(0.0001)
         ]
       ],
-      passToClient: [false]
+      passToClient: [false],
+      newClientAnnualRate: [null]
     });
 
-    this.rateChangeForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.ratePreviewItems.length > 0) {
+    this.rateChangeForm
+      .get('mode')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((mode: RediscountRateChangeMode) => {
+        this.applyBatchRateModeValidators(mode);
         this.ratePreviewItems = [];
+        this.ratePreviewSelection.clear();
+        this.cdr.markForCheck();
+      });
+
+    this.rateChangeForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.ratePreviewItems.length > 0 || this.ratePreviewSelection.hasValue()) {
+        this.ratePreviewItems = [];
+        this.ratePreviewSelection.clear();
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private applyBatchRateModeValidators(mode: RediscountRateChangeMode): void {
+    const fundingCtrl = this.rateChangeForm.get('newFundingAnnualRate');
+    const clientCtrl = this.rateChangeForm.get('newClientAnnualRate');
+    if (mode === 'CLIENT_RATE') {
+      fundingCtrl?.clearValidators();
+      clientCtrl?.setValidators([
+        Validators.required,
+        Validators.min(0.0001)
+      ]);
+    } else {
+      fundingCtrl?.setValidators([
+        Validators.required,
+        Validators.min(0.0001)
+      ]);
+      clientCtrl?.clearValidators();
+    }
+    fundingCtrl?.updateValueAndValidity({ emitEvent: false });
+    clientCtrl?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private loadClientTypes(): void {
+    if (!this.systemService) {
+      return;
+    }
+    this.systemService
+      .getCodes()
+      .pipe(
+        switchMap((codes: any[]) => {
+          const clientTypeCode = (codes ?? []).find((c) => String(c?.name ?? '').toLowerCase() === 'clienttype');
+          if (!clientTypeCode?.id) {
+            return of([]);
+          }
+          return this.systemService!.getCodeValues(String(clientTypeCode.id));
+        }),
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((values: any[]) => {
+        this.clientTypes = [...(values ?? []).filter((v) => v?.active !== false)];
+        this.cdr.markForCheck();
+      });
   }
 
   private getExportRows(): RediscountDueInstallmentItem[] {

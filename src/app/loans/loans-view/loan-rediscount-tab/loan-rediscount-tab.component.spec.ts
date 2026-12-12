@@ -500,12 +500,51 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
         queryParams: { productType: 'loan' }
       });
     });
+
+    it('dispatches changeClientRate and reloads parent loan route when dialog returns CLIENT_RATE mode', async () => {
+      const initial = buildObligation({ status: 300 });
+      const fixture = renderTab(initial);
+      dialogMock.open.mockReturnValue({
+        afterClosed: () =>
+          of({
+            confirm: true,
+            mode: 'CLIENT_RATE',
+            payload: {
+              effectiveFromDate: new Date(2026, 11, 20),
+              newClientAnnualRate: 12.0
+            },
+            effectiveFromDate: new Date(2026, 11, 20),
+            newClientAnnualRate: 12.0
+          })
+      });
+
+      fixture.componentInstance.openChangeRateDialog();
+      await fixture.whenStable();
+
+      expect(rediscountServiceMock.executeLoanRediscountCommand).toHaveBeenCalledWith(
+        '77',
+        'changeClientRate',
+        expect.objectContaining({
+          effectiveFromDate: '20 December 2026',
+          newClientAnnualRate: 12.0,
+          dateFormat: 'dd MMMM yyyy',
+          locale: 'en'
+        })
+      );
+      expect(routerMock.navigateByUrl).toHaveBeenCalledWith('/clients', { skipLocationChange: true });
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/clients/1/loans-accounts/77/rediscount'], {
+        queryParams: { productType: 'loan' }
+      });
+    });
   });
 
   describe('RediscountRateChangeDialogComponent', () => {
+    let dialogRefCloseSpy: jest.Mock;
+
     function createRateDialog(
       data = { currentFundingRate: 7.0, currentClientRate: 9.5, currentMargin: 2.5 }
     ): RediscountRateChangeDialogComponent {
+      dialogRefCloseSpy = jest.fn();
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [
@@ -515,7 +554,7 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
         ],
         providers: [
           provideNativeDateAdapter(),
-          { provide: MatDialogRef, useValue: { close: jest.fn() } },
+          { provide: MatDialogRef, useValue: { close: dialogRefCloseSpy } },
           { provide: MAT_DIALOG_DATA, useValue: data },
           {
             provide: SettingsService,
@@ -557,6 +596,77 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       expect(dialog.rateChangeForm.valid).toBe(true);
       expect(dialog.projectedClientRate).toBe(12.5);
       expect(dialog.projectedMargin).toBe(2.5);
+
+      dialog.confirm();
+      expect(dialogRefCloseSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          confirm: true,
+          mode: 'FUNDING_RATE',
+          payload: expect.objectContaining({
+            newFundingAnnualRate: 10.0,
+            passToClient: true
+          })
+        })
+      );
+    });
+
+    it('synchronizes newClientAnnualRate and newIntermediationMargin bidirectionally without loops in CLIENT_RATE mode', () => {
+      const dialog = createRateDialog({ currentFundingRate: 7.0, currentClientRate: 9.5, currentMargin: 2.5 });
+
+      dialog.rateChangeForm.controls.mode.setValue('CLIENT_RATE');
+      expect(dialog.isClientRateMode).toBe(true);
+      // Unchanged rate is initially invalid
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.hasError('clientRateUnchanged')).toBe(true);
+      expect(dialog.rateChangeForm.invalid).toBe(true);
+
+      // Editing client rate updates margin
+      dialog.rateChangeForm.controls.newClientAnnualRate.setValue(12.0);
+      expect(dialog.rateChangeForm.controls.newIntermediationMargin.value).toBe(5);
+      expect(dialog.projectedFundingRate).toBe(7.0);
+      expect(dialog.projectedClientRate).toBe(12.0);
+      expect(dialog.projectedMargin).toBe(5.0);
+      expect(dialog.rateChangeForm.valid).toBe(true);
+
+      // Editing margin updates client rate
+      dialog.rateChangeForm.controls.newIntermediationMargin.setValue(4.25);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.value).toBe(11.25);
+      expect(dialog.projectedClientRate).toBe(11.25);
+      expect(dialog.projectedMargin).toBe(4.25);
+      expect(dialog.rateChangeForm.valid).toBe(true);
+
+      // Boundary 0% margin is valid (client rate == funding rate)
+      dialog.rateChangeForm.controls.newIntermediationMargin.setValue(0);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.value).toBe(7);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.hasError('belowFundingRate')).toBe(false);
+      expect(dialog.rateChangeForm.controls.newIntermediationMargin.hasError('min')).toBe(false);
+      expect(dialog.rateChangeForm.valid).toBe(true);
+
+      // Negative margin is rejected
+      dialog.rateChangeForm.controls.newIntermediationMargin.setValue(-0.5);
+      expect(dialog.rateChangeForm.controls.newIntermediationMargin.hasError('min')).toBe(true);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.value).toBe(6.5);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.hasError('belowFundingRate')).toBe(true);
+      expect(dialog.rateChangeForm.invalid).toBe(true);
+
+      // Client rate below funding rate is rejected
+      dialog.rateChangeForm.controls.newClientAnnualRate.setValue(6.0);
+      expect(dialog.rateChangeForm.controls.newClientAnnualRate.hasError('belowFundingRate')).toBe(true);
+      expect(dialog.rateChangeForm.controls.newIntermediationMargin.value).toBe(-1);
+      expect(dialog.rateChangeForm.invalid).toBe(true);
+
+      // Valid submission returns { mode: 'CLIENT_RATE', payload }
+      dialog.rateChangeForm.controls.newClientAnnualRate.setValue(12.0);
+      expect(dialog.rateChangeForm.valid).toBe(true);
+      dialog.confirm();
+      expect(dialogRefCloseSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          confirm: true,
+          mode: 'CLIENT_RATE',
+          payload: expect.objectContaining({
+            newClientAnnualRate: 12.0
+          })
+        })
+      );
     });
   });
 

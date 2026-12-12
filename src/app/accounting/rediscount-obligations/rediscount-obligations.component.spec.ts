@@ -22,6 +22,7 @@ import { Dates } from 'app/core/utils/dates';
 import { RediscountDueInstallmentItem, RediscountRateChangePreviewItem } from 'app/loans/models/loan-rediscount.model';
 import { LoanRediscountService } from 'app/loans/services/loan-rediscount.service';
 import { SettingsService } from 'app/settings/settings.service';
+import { SystemService } from 'app/system/system.service';
 import { environment } from '../../../environments/environment';
 import { RediscountObligationsComponent } from './rediscount-obligations.component';
 
@@ -119,6 +120,12 @@ describe('RediscountObligationsComponent (Phase 3)', () => {
     batchPayInstallments: jest.Mock;
     previewBatchRateChange: jest.Mock;
     applyBatchRateChange: jest.Mock;
+    previewBatchClientRateChange: jest.Mock;
+    applyBatchClientRateChange: jest.Mock;
+  };
+  let systemServiceMock: {
+    getCodes: jest.Mock;
+    getCodeValues: jest.Mock;
   };
   let dialogMock: { open: jest.Mock };
   let alertServiceMock: { alert: jest.Mock };
@@ -147,6 +154,30 @@ describe('RediscountObligationsComponent (Phase 3)', () => {
           updatedCount: 1,
           skippedCount: 0
         })
+      ),
+      previewBatchClientRateChange: jest.fn().mockReturnValue(of([])),
+      applyBatchClientRateChange: jest.fn().mockReturnValue(
+        of({
+          updatedCount: 1,
+          skippedCount: 0,
+          updatedLoanIds: [77]
+        })
+      )
+    };
+
+    systemServiceMock = {
+      getCodes: jest.fn().mockReturnValue(
+        of([
+          { id: 16, name: 'ClientType' },
+          { id: 17, name: 'Gender' }
+        ])
+      ),
+      getCodeValues: jest.fn().mockReturnValue(
+        of([
+          { id: 101, name: 'Empleado', active: true },
+          { id: 102, name: 'Ex-Empleado', active: true },
+          { id: 103, name: 'Inactivo', active: false }
+        ])
       )
     };
 
@@ -194,6 +225,7 @@ describe('RediscountObligationsComponent (Phase 3)', () => {
           }
         },
         { provide: LoanRediscountService, useValue: rediscountServiceMock },
+        { provide: SystemService, useValue: systemServiceMock },
         { provide: MatDialog, useValue: dialogMock },
         { provide: AlertService, useValue: alertServiceMock },
         {
@@ -545,5 +577,104 @@ describe('RediscountObligationsComponent (Phase 3)', () => {
       expect(table.classList.contains('flex-100')).toBe(true);
       expect(table.classList.contains('flex-fill')).toBe(false);
     }
+  });
+
+  it('loads active ClientType code values and supports CLIENT_RATE preview, subset loanIds selection, and apply', () => {
+    expect(systemServiceMock.getCodes).toHaveBeenCalledTimes(1);
+    expect(systemServiceMock.getCodeValues).toHaveBeenCalledWith('16');
+    expect(component.clientTypes.map((c) => c.name)).toEqual([
+      'Empleado',
+      'Ex-Empleado'
+    ]);
+
+    const eligible1 = buildRatePreviewItem({
+      loanId: 77,
+      loanAccountNo: '000000077',
+      currentFundingRate: 7.0,
+      currentClientRate: 9.5,
+      projectedFundingRate: 7.0,
+      projectedClientRate: 12.0,
+      passToClient: true,
+      eligible: true
+    });
+    const eligible2 = buildRatePreviewItem({
+      loanId: 78,
+      loanAccountNo: '000000078',
+      currentFundingRate: 7.0,
+      currentClientRate: 9.5,
+      projectedFundingRate: 7.0,
+      projectedClientRate: 12.0,
+      passToClient: true,
+      eligible: true
+    });
+    const ineligible = buildRatePreviewItem({
+      loanId: 88,
+      loanAccountNo: '000000088',
+      eligible: false,
+      ineligibleReason: 'error.msg.loan.rediscount.client.rate.below.funding.rate'
+    });
+
+    rediscountServiceMock.previewBatchClientRateChange.mockReturnValue(
+      of([
+        eligible1,
+        eligible2,
+        ineligible
+      ])
+    );
+
+    component.rateChangeForm.patchValue({
+      mode: 'CLIENT_RATE',
+      fundId: 2,
+      productId: 5,
+      clientTypeId: 102,
+      effectiveFromDate: new Date(2027, 0, 1),
+      newClientAnnualRate: 12.0
+    });
+
+    expect(component.isClientRateMode).toBe(true);
+    expect(component.displayedRatePreviewColumns[0]).toBe('select');
+    expect(component.rateChangeForm.valid).toBe(true);
+
+    component.previewRateChange();
+
+    expect(rediscountServiceMock.previewBatchClientRateChange).toHaveBeenCalledWith({
+      fundId: 2,
+      productId: 5,
+      clientTypeId: 102,
+      effectiveFromDate: '2027-01-01',
+      newClientAnnualRate: 12.0,
+      dateFormat: 'yyyy-MM-dd',
+      locale: 'en'
+    });
+    expect(component.ratePreviewItems.length).toBe(3);
+    expect(component.getProjectedMargin(eligible1)).toBe(5);
+    // Without subset selection, all eligible loanIds are targeted
+    expect(component.targetRateChangeLoanIds).toEqual([
+      77,
+      78
+    ]);
+
+    // Selecting an ineligible row is ignored
+    component.toggleRatePreviewRow(ineligible);
+    expect(component.ratePreviewSelection.selected.length).toBe(0);
+
+    // Selecting only eligible1 restricts loanIds to [77]
+    component.toggleRatePreviewRow(eligible1);
+    expect(component.targetRateChangeLoanIds).toEqual([77]);
+
+    dialogMock.open.mockReturnValue({ afterClosed: () => of({ confirm: true }) });
+    component.applyRateChange();
+
+    expect(rediscountServiceMock.applyBatchClientRateChange).toHaveBeenCalledWith({
+      fundId: 2,
+      productId: 5,
+      clientTypeId: 102,
+      loanIds: [77],
+      effectiveFromDate: '2027-01-01',
+      newClientAnnualRate: 12.0,
+      dateFormat: 'yyyy-MM-dd',
+      locale: 'en'
+    });
+    expect(alertServiceMock.alert).toHaveBeenCalled();
   });
 });

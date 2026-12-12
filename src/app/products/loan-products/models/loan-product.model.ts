@@ -76,6 +76,7 @@ export interface LoanProduct {
   interestType: OptionData;
   interestCalculationPeriodType: OptionData;
   allowPartialPeriodInterestCalculation: boolean;
+  useFixed30DayPartialPeriod?: boolean;
   transactionProcessingStrategyCode: string;
   transactionProcessingStrategyName: string;
   paymentAllocation?: PaymentAllocation[];

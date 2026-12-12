@@ -46,6 +46,7 @@
               *ngIf="step.classicStep === 'settings'"
               [loanProductsTemplate]="loanProductsTemplate"
               [isLinkedToFloatingInterestRates]="floatingRatesMirrorControl"
+              [repaymentFrequencyType]="repaymentFrequencyTypeMirrorControl"
               (advancePaymentStrategy)="onClassicAdvancePaymentStrategy($event)"
             ></mifosx-loan-product-settings-step>
           </div>
