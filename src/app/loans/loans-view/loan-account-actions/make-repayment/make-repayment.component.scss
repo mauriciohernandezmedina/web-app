@@ -55,11 +55,74 @@
   white-space: nowrap;
 }
 
+.excess-payment-panel {
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  background-color: #f5f7fa;
+  border: 1px solid #d5dde8;
+  border-radius: 6px;
+}
+
+.excess-payment-title {
+  margin-bottom: 8px;
+}
+
+.excess-payment-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.excess-payment-details {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.excess-strategy-field {
+  width: 100%;
+}
+
+.excess-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: #e8f1fb;
+  border-radius: 4px;
+}
+
+.rediscount-prepayment-notice {
+  padding: 10px 12px;
+  background-color: #fff8e1;
+  border-left: 4px solid #f59e0b;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
 // Dark mode styles
 :host-context(.dark-theme) {
   .penalty-item-container {
     background-color: #3a3a3a;
     color: rgb(255 255 255 / 87%);
     border-color: #4a4a4a;
+  }
+
+  .excess-payment-panel {
+    background-color: #2f333a;
+    border-color: #4a515d;
+    color: rgb(255 255 255 / 87%);
+  }
+
+  .excess-summary {
+    background-color: #1f3347;
+  }
+
+  .rediscount-prepayment-notice {
+    background-color: #3d321c;
+    border-left-color: #fbbf24;
+    color: rgb(255 255 255 / 90%);
   }
 }

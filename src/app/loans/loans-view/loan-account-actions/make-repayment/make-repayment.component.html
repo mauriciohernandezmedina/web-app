@@ -69,6 +69,60 @@
             >
             </mifosx-input-amount>
 
+            @if (showExtraordinaryPrepaymentOptions) {
+              <div class="excess-payment-panel" data-testid="excess-payment-panel">
+                <div class="excess-payment-title mat-body-strong">
+                  {{ 'labels.heading.Excess Payment Application' | translate }}
+                </div>
+                <mat-radio-group
+                  class="excess-payment-radio-group"
+                  [value]="excessPaymentMode"
+                  (change)="onExcessPaymentModeChange($event.value)"
+                >
+                  <mat-radio-button value="ADVANCE_INSTALLMENTS">
+                    {{ 'labels.inputs.Advance Installments' | translate }}
+                  </mat-radio-button>
+                  <mat-radio-button value="EXTRAORDINARY_PRINCIPAL">
+                    {{ 'labels.inputs.Extraordinary Principal Prepayment' | translate }}
+                  </mat-radio-button>
+                </mat-radio-group>
+
+                @if (isExtraordinaryPrincipalSelected) {
+                  <div class="excess-payment-details">
+                    <mat-form-field class="excess-strategy-field">
+                      <mat-label>{{ 'labels.inputs.Recalculation Strategy' | translate }}</mat-label>
+                      <mat-select
+                        [value]="prepaymentStrategy"
+                        (selectionChange)="onPrepaymentStrategyChange($event.value)"
+                      >
+                        <mat-option value="REDUCE_TERM">
+                          {{ 'labels.inputs.Reduce Term' | translate }}
+                        </mat-option>
+                        <mat-option value="REDUCE_INSTALLMENT">
+                          {{ 'labels.inputs.Reduce Installment' | translate }}
+                        </mat-option>
+                      </mat-select>
+                    </mat-form-field>
+
+                    <div class="excess-summary" data-testid="estimated-extra-principal">
+                      <span class="mat-body-strong">
+                        {{ 'labels.inputs.Estimated Extraordinary Principal' | translate }}:
+                      </span>
+                      <span class="r-amount">
+                        {{ estimatedExtraPrincipalAmount | formatNumber }}
+                      </span>
+                    </div>
+
+                    @if (showRediscountNotice) {
+                      <div class="rediscount-prepayment-notice" data-testid="rediscount-prepayment-notice">
+                        {{ 'labels.text.Extraordinary principal rediscount reminder' | translate }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
             <mat-form-field>
               <mat-label>{{ 'labels.inputs.External Id' | translate }}</mat-label>
               <input matInput formControlName="externalId" />

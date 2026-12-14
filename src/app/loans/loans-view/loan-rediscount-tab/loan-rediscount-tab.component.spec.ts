@@ -706,10 +706,10 @@ describe('LoanRediscountTabComponent & Dialogs (Phase 2)', () => {
       return fixture.componentInstance;
     }
 
-    it('defaults recalculationStrategy to REDUCE_INSTALLMENT and requires positive principalAmount within outstanding', () => {
+    it('defaults recalculationStrategy to REDUCE_TERM and requires positive principalAmount within outstanding', () => {
       const dialog = createPrepayDialog();
 
-      expect(dialog.prepayForm.controls.recalculationStrategy.value).toBe('REDUCE_INSTALLMENT');
+      expect(dialog.prepayForm.controls.recalculationStrategy.value).toBe('REDUCE_TERM');
       expect(dialog.prepayForm.controls.principalAmount.hasError('required')).toBe(true);
       expect(dialog.prepayForm.invalid).toBe(true);
 

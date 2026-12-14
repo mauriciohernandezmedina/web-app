@@ -85,7 +85,7 @@ export class RediscountPrepayDialogComponent {
     transactionDate: new FormControl<Date | null>(this.settingsService.businessDate ?? new Date(), [
       Validators.required
     ]),
-    recalculationStrategy: new FormControl<RediscountPrepayRecalculationStrategy | null>('REDUCE_INSTALLMENT', [
+    recalculationStrategy: new FormControl<RediscountPrepayRecalculationStrategy | null>('REDUCE_TERM', [
       Validators.required
     ]),
     principalAmount: new FormControl<number | null>(null, [

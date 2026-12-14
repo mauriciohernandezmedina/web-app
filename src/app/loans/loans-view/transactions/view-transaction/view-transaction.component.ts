@@ -147,7 +147,7 @@ export class ViewTransactionComponent extends LoanAccountActionsBaseComponent im
         return;
       }
       this.allowEdition =
-        !this.transactionData.manuallyReversed && !this.allowTransactionEdition(this.transactionData.type.id);
+        !this.transactionData.manuallyReversed && this.allowTransactionEdition(this.transactionData.type.id);
       this.allowUndo = this.allowUndoTransaction(
         this.transactionData.manuallyReversed || this.transactionData.reversed,
         this.transactionType,
@@ -208,7 +208,10 @@ export class ViewTransactionComponent extends LoanAccountActionsBaseComponent im
    * Allow edit, undo and chargeback actions
    */
   allowTransactionEdition(transactionType: number): boolean {
-    return (
+    if (this.transactionData?.isExtraordinaryPrincipalPrepayment === true) {
+      return false;
+    }
+    return !(
       transactionType === 20 ||
       transactionType === 21 ||
       transactionType === 22 ||

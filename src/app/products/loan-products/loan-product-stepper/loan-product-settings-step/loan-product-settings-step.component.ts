@@ -199,6 +199,13 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
         allowAccrualPostingInArrears: this.loanProductsTemplate.allowAccrualPostingInArrears,
         chargeOffBehaviour: this.loanProductsTemplate.chargeOffBehaviour.id
       });
+      this.loanProductSettingsForm.patchValue(
+        {
+          useFixed30DayPartialPeriod: this.loanProductsTemplate.useFixed30DayPartialPeriod ?? false
+        },
+        { emitEvent: false }
+      );
+      this.syncUseFixed30DayPartialPeriod();
     }
 
     if (this.loanProductService.isWorkingCapital) {
@@ -1015,10 +1022,7 @@ export class LoanProductSettingsStepComponent extends LoanProductBaseComponent i
       (interestCalculationPeriodType === 1 && allowPartialPeriodInterestCalculation);
 
     return (
-      daysInMonthType === 30 &&
-      daysInYearType === 360 &&
-      repaymentFrequencyType === 2 &&
-      interestCalculationEligible
+      daysInMonthType === 30 && daysInYearType === 360 && repaymentFrequencyType === 2 && interestCalculationEligible
     );
   }
 

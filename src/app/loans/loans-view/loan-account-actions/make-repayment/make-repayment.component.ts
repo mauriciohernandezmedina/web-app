@@ -19,9 +19,13 @@ import { AlertService } from 'app/core/alert/alert.service';
 import { TranslateService } from '@ngx-translate/core';
 import { InputAmountComponent } from '../../../../shared/input-amount/input-amount.component';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatRadioGroup, MatRadioButton } from '@angular/material/radio';
 import { FormatNumberPipe } from '../../../../pipes/format-number.pipe';
 import { STANDALONE_SHARED_IMPORTS } from 'app/standalone-shared.module';
 import { LoanAccountActionsBaseComponent } from '../loan-account-actions-base.component';
+
+export type ExcessPaymentMode = 'ADVANCE_INSTALLMENTS' | 'EXTRAORDINARY_PRINCIPAL';
+export type ExtraordinaryPrepaymentStrategy = 'REDUCE_TERM' | 'REDUCE_INSTALLMENT';
 
 /**
  * Loan Make Repayment Component
@@ -34,6 +38,8 @@ import { LoanAccountActionsBaseComponent } from '../loan-account-actions-base.co
     ...STANDALONE_SHARED_IMPORTS,
     InputAmountComponent,
     MatSlideToggle,
+    MatRadioGroup,
+    MatRadioButton,
     FormatNumberPipe
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -70,6 +76,10 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
   currency: Currency | null = null;
   command = '';
   classificationOptions: any[] = [];
+  /** Excess payment application mode for eligible non-recalculating repayments */
+  excessPaymentMode: ExcessPaymentMode = 'ADVANCE_INSTALLMENTS';
+  /** Recalculation strategy when applying excess payment to principal */
+  prepaymentStrategy: ExtraordinaryPrepaymentStrategy = 'REDUCE_TERM';
   private originalAmount = 0;
 
   /**
@@ -149,6 +159,12 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
 
     this.repaymentLoanForm.addControl('transactionAmount', new FormControl(0, []));
     this.updateTransactionAmountValidators(false);
+    this.repaymentLoanForm.controls.transactionAmount.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.syncExcessPaymentMode();
+        this.cdr.markForCheck();
+      });
     if (this.isCapitalizedIncome() || this.isBuyDownFee() || this.isWorkingCapital) {
       this.repaymentLoanForm.addControl('classificationId', new FormControl(null));
     }
@@ -163,6 +179,7 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
         transactionAmount: this.originalAmount
       });
     }
+    this.syncExcessPaymentMode();
   }
 
   /**
@@ -208,6 +225,59 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
     return [
       'repayment'
     ].includes(this.command);
+  }
+
+  get isEligibleForExtraordinaryPrepayment(): boolean {
+    return (
+      this.loanProductService.isLoanProduct &&
+      this.isRepayment() &&
+      this.dataObject?.eligibleForExtraordinaryPrincipalPrepayment === true
+    );
+  }
+
+  get nextInstallmentDueAmount(): number {
+    const raw = Number(this.dataObject?.nextInstallmentDueAmount);
+    return Number.isFinite(raw) && raw >= 0 ? raw : 0;
+  }
+
+  get currentTransactionAmount(): number {
+    const raw = Number(this.repaymentLoanForm?.controls?.transactionAmount?.value);
+    return Number.isFinite(raw) ? raw : 0;
+  }
+
+  get estimatedExtraPrincipalAmount(): number {
+    const decimalPlaces = this.currency?.decimalPlaces ?? 2;
+    const multiplier = Math.pow(10, decimalPlaces);
+    const diff = this.currentTransactionAmount - this.nextInstallmentDueAmount;
+    return diff > 0 ? Math.round(diff * multiplier) / multiplier : 0;
+  }
+
+  get showExtraordinaryPrepaymentOptions(): boolean {
+    return this.isEligibleForExtraordinaryPrepayment && this.estimatedExtraPrincipalAmount > 0;
+  }
+
+  get isExtraordinaryPrincipalSelected(): boolean {
+    return this.showExtraordinaryPrepaymentOptions && this.excessPaymentMode === 'EXTRAORDINARY_PRINCIPAL';
+  }
+
+  get showRediscountNotice(): boolean {
+    return this.isExtraordinaryPrincipalSelected && this.dataObject?.isRediscounted === true;
+  }
+
+  onExcessPaymentModeChange(mode: ExcessPaymentMode): void {
+    this.excessPaymentMode = mode;
+    this.cdr.markForCheck();
+  }
+
+  onPrepaymentStrategyChange(strategy: ExtraordinaryPrepaymentStrategy): void {
+    this.prepaymentStrategy = strategy;
+    this.cdr.markForCheck();
+  }
+
+  private syncExcessPaymentMode(): void {
+    if (!this.showExtraordinaryPrepaymentOptions && this.excessPaymentMode !== 'ADVANCE_INSTALLMENTS') {
+      this.excessPaymentMode = 'ADVANCE_INSTALLMENTS';
+    }
   }
 
   showInterestRefundCheckbox(): boolean {
@@ -307,6 +377,8 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
         },
         { emitEvent: false }
       );
+      this.syncExcessPaymentMode();
+      this.cdr.markForCheck();
       return;
     }
 
@@ -333,6 +405,8 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
       },
       { emitEvent: false }
     );
+    this.syncExcessPaymentMode();
+    this.cdr.markForCheck();
   }
 
   /**
@@ -371,6 +445,10 @@ export class MakeRepaymentComponent extends LoanAccountActionsBaseComponent impl
       locale
     };
     payload['transactionAmount'] = payload['transactionAmount'] * 1;
+    if (this.isExtraordinaryPrincipalSelected) {
+      payload['excessPaymentMode'] = 'EXTRAORDINARY_PRINCIPAL';
+      payload['prepaymentStrategy'] = this.prepaymentStrategy;
+    }
     if (repaymentLoanFormData.skipInterestRefund) {
       payload.interestRefundCalculation = false;
     }
