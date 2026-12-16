@@ -848,7 +848,11 @@
       "Batch Pay": "Pago en Lote",
       "Change Funding Rate": "Cambiar Tasa de Fondeo",
       "Pay Installment": "Pagar Cuota",
-      "Prepay Obligation": "Abono Extraordinario"
+      "Prepay Obligation": "Abono Extraordinario",
+      "Clear Dates": "Limpiar Fechas",
+      "Export Excel": "Exportar Excel",
+      "Apply Batch Repayment": "Aplicar Cobro en Lote",
+      "Continue": "Continuar"
     },
     "catalogs": {
       "% Amount": "% Monto",
@@ -1905,7 +1909,10 @@
       "Rates and Margin": "Tasas y Margen",
       "Rediscount": "Redescuento",
       "Rediscount Obligations": "Obligaciones por Redescuento (Tesorería)",
-      "Rediscount Obligations Remittance": "Planilla de Remesa de Obligaciones por Redescuento"
+      "Rediscount Obligations Remittance": "Planilla de Remesa de Obligaciones por Redescuento",
+      "Payroll Batch Repayment": "Cobro en Lote por Planilla",
+      "Apply Payroll Batch Repayment": "Aplicar Cobro en Lote por Planilla",
+      "Confirm Payroll Batch Repayment": "Confirmar Cobro en Lote por Planilla"
     },
     "inputs": {
       "Agreed Term Variations": "Variaciones de Términos Pactadas",
@@ -3944,7 +3951,17 @@
       "Simultaneous Rediscount Disbursement": "Desembolso Simultáneo con Redescuento",
       "Simultaneous Rediscount Disbursement by Default": "Desembolso Simultáneo de Redescuento por Defecto",
       "Sync Client Schedule": "Sincronizar Cronograma del Cliente",
-      "Yes": "Sí"
+      "Yes": "Sí",
+      "Unclassified": "Sin clasificar",
+      "Portfolio": "Cartera",
+      "Own Portfolio": "Propios",
+      "Rediscounted Portfolio": "Redesc.",
+      "Selected Installments": "Cuotas Seleccionadas",
+      "Unique Loans": "Préstamos Únicos",
+      "Total Outstanding Selected": "Total Pendiente Seleccionado",
+      "Total Amount to Pay": "Total a Cobrar",
+      "Charges and Penalties": "Cargos / Mora",
+      "Amount to Pay": "Monto a Cobrar"
     },
     "links": {
       "Community": "Comunidad",
@@ -4215,7 +4232,8 @@
       "Breach evaluation will stop": "La evaluación de incumplimiento se detiene el {{date}}. Los resultados anteriores se conservan pero quedan ocultos hasta que la habilites de nuevo.",
       "Breach evaluation will resume": "La evaluación de incumplimiento se reanuda el {{date}}. El préstamo se vuelve a evaluar a partir de esa fecha.",
       "Are you sure you want to apply this rate change to": "¿Está seguro de que desea aplicar este cambio de tasa a",
-      "Are you sure you want to undo this rediscount transaction": "¿Está seguro de que desea reversar esta transacción de redescuento"
+      "Are you sure you want to undo this rediscount transaction": "¿Está seguro de que desea reversar esta transacción de redescuento",
+      "Confirm payroll batch repayment summary": "Se aplicará el cobro en lote con el siguiente resumen"
     },
     "text": {
       "Select a client to convert this simulation into a loan application": "Seleccione un asociado arriba para convertir esta cotización en una solicitud de préstamo.",
@@ -5272,7 +5290,18 @@
       "error.msg.loan.rediscount.client.rate.unchanged": "La nueva tasa del cliente es igual a la tasa actual",
       "error.msg.loan.rediscount.no.eligible.installment.for.rate.change": "No se encontró una cuota futura impaga elegible para el cambio de tasa",
       "error.msg.loan.rediscount.obligation.closed.or.cancelled": "La obligación de redescuento está cerrada o cancelada",
-      "error.msg.loan.rediscount.progressive.rate.change.not.supported": "El cambio de tasa no está soportado para cronogramas progresivos"
+      "error.msg.loan.rediscount.progressive.rate.change.not.supported": "El cambio de tasa no está soportado para cronogramas progresivos",
+      "Manage payroll loan cutoff and atomic batch repayments": "Corte de cuotas pendientes y cobro atómico en lote por planilla",
+      "From date cannot be after to date": "La fecha desde no puede ser posterior a la fecha hasta",
+      "All selected amounts must be greater than zero with up to 2 decimals": "Todos los montos seleccionados deben ser mayores a cero y tener hasta 2 decimales",
+      "Modified from outstanding installment balance": "Monto editado diferente al saldo pendiente de la cuota",
+      "Overdue": "Vencida",
+      "Current": "Al día",
+      "No due payroll installments found": "No se encontraron cuotas pendientes para los filtros seleccionados",
+      "installments": "cuotas",
+      "unique loans": "préstamos únicos",
+      "loans": "préstamos",
+      "Payroll batch repayment completed": "Cobro en lote por planilla completado"
     },
     "permissions": {
       "actions": {

@@ -43,6 +43,7 @@ import { CreateProvisioningEntryComponent } from './provisioning-entries/create-
 import { ViewProvisioningEntryComponent } from './provisioning-entries/view-provisioning-entry/view-provisioning-entry.component';
 import { ViewProvisioningJournalEntriesComponent } from './provisioning-entries/view-provisioning-journal-entries/view-provisioning-journal-entries.component';
 import { RediscountObligationsComponent } from './rediscount-obligations/rediscount-obligations.component';
+import { PayrollBatchRepaymentComponent } from './payroll-batch-repayment/payroll-batch-repayment.component';
 
 /** Custom Resolvers */
 import { OfficesResolver } from './common-resolvers/offices.resolver';
@@ -381,6 +382,20 @@ const routes: Routes = [
           },
           resolve: {
             funds: ManageFundsResolver,
+            loanProducts: LoanProductsResolver,
+            paymentTypes: PaymentTypesResolver
+          }
+        },
+        {
+          path: 'payroll-batch-repayment',
+          component: PayrollBatchRepaymentComponent,
+          data: {
+            title: 'Payroll Batch Repayment',
+            breadcrumb: 'Payroll Batch Repayment',
+            routePermission: 'READ_LOAN'
+          },
+          resolve: {
+            offices: OfficesResolver,
             loanProducts: LoanProductsResolver,
             paymentTypes: PaymentTypesResolver
           }

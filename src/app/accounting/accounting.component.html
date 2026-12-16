@@ -310,6 +310,32 @@
               </div>
             </div>
           </mat-list-item>
+
+          <mat-list-item *mifosxHasPermission="'READ_LOAN'">
+            <div class="menu-list-item-content">
+              <div class="menu-left-section" [routerLink]="['payroll-batch-repayment']">
+                <mat-icon matListIcon>
+                  <fa-icon icon="money-check-dollar" size="sm"></fa-icon>
+                </mat-icon>
+                <div matLine>
+                  {{ 'labels.heading.Payroll Batch Repayment' | translate }}
+                  @if (arrowBooleans[11]) {
+                    <p matLine [routerLink]="['payroll-batch-repayment']" class="menu-explanation">
+                      {{ 'labels.text.Manage payroll loan cutoff and atomic batch repayments' | translate }}
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="menu-right-section">
+                @if (!arrowBooleans[11]) {
+                  <fa-icon (click)="arrowBooleansToggle(11)" icon="arrow-down" size="md"></fa-icon>
+                }
+                @if (arrowBooleans[11]) {
+                  <fa-icon (click)="arrowBooleansToggle(11)" icon="arrow-up" size="md"></fa-icon>
+                }
+              </div>
+            </div>
+          </mat-list-item>
         </mat-nav-list>
       </div>
     </div>

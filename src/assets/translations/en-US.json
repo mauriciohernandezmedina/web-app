@@ -852,7 +852,11 @@
       "Batch Pay": "Batch Pay",
       "Change Funding Rate": "Change Funding Rate",
       "Pay Installment": "Pay Installment",
-      "Prepay Obligation": "Prepay Obligation"
+      "Prepay Obligation": "Prepay Obligation",
+      "Clear Dates": "Clear Dates",
+      "Export Excel": "Export Excel",
+      "Apply Batch Repayment": "Apply Batch Repayment",
+      "Continue": "Continue"
     },
     "catalogs": {
       "% Amount": "% Amount",
@@ -1913,7 +1917,10 @@
       "Rates and Margin": "Rates and Margin",
       "Rediscount": "Rediscount",
       "Rediscount Obligations": "Rediscount Obligations",
-      "Rediscount Obligations Remittance": "Rediscount Obligations Remittance"
+      "Rediscount Obligations Remittance": "Rediscount Obligations Remittance",
+      "Payroll Batch Repayment": "Payroll Batch Repayment",
+      "Apply Payroll Batch Repayment": "Apply Payroll Batch Repayment",
+      "Confirm Payroll Batch Repayment": "Confirm Payroll Batch Repayment"
     },
     "inputs": {
       "Agreed Term Variations": "Agreed Term Variations",
@@ -3961,7 +3968,17 @@
       "Simultaneous Rediscount Disbursement": "Simultaneous Rediscount Disbursement",
       "Simultaneous Rediscount Disbursement by Default": "Simultaneous Rediscount Disbursement by Default",
       "Sync Client Schedule": "Sync Client Schedule",
-      "Yes": "Yes"
+      "Yes": "Yes",
+      "Unclassified": "Unclassified",
+      "Portfolio": "Portfolio",
+      "Own Portfolio": "Own",
+      "Rediscounted Portfolio": "Rediscounted",
+      "Selected Installments": "Selected Installments",
+      "Unique Loans": "Unique Loans",
+      "Total Outstanding Selected": "Total Outstanding Selected",
+      "Total Amount to Pay": "Total Amount to Pay",
+      "Charges and Penalties": "Charges / Penalty",
+      "Amount to Pay": "Amount to Pay"
     },
     "links": {
       "Community": "Community",
@@ -4234,7 +4251,8 @@
       "Breach evaluation will stop": "Breach evaluation stops on {{date}}. Previous results stay on record but are hidden until you enable it again.",
       "Breach evaluation will resume": "Breach evaluation resumes on {{date}}. The loan is evaluated again from that date.",
       "Are you sure you want to apply this rate change to": "Are you sure you want to apply this rate change to",
-      "Are you sure you want to undo this rediscount transaction": "Are you sure you want to undo this rediscount transaction"
+      "Are you sure you want to undo this rediscount transaction": "Are you sure you want to undo this rediscount transaction",
+      "Confirm payroll batch repayment summary": "The batch repayment will be applied with the following summary"
     },
     "text": {
       "Select a client to convert this simulation into a loan application": "Select a client above to convert this quote into a loan application.",
@@ -5385,7 +5403,18 @@
       "error.msg.loan.rediscount.client.rate.unchanged": "New client rate is equal to current client rate",
       "error.msg.loan.rediscount.no.eligible.installment.for.rate.change": "No eligible unpaid future installment found for rate change",
       "error.msg.loan.rediscount.obligation.closed.or.cancelled": "Rediscount obligation is closed or cancelled",
-      "error.msg.loan.rediscount.progressive.rate.change.not.supported": "Rate change is not supported for progressive loan schedules"
+      "error.msg.loan.rediscount.progressive.rate.change.not.supported": "Rate change is not supported for progressive loan schedules",
+      "Manage payroll loan cutoff and atomic batch repayments": "Manage payroll loan cutoff and atomic batch repayments",
+      "From date cannot be after to date": "From date cannot be after to date",
+      "All selected amounts must be greater than zero with up to 2 decimals": "All selected amounts must be greater than zero with up to 2 decimals",
+      "Modified from outstanding installment balance": "Edited amount differs from outstanding installment balance",
+      "Overdue": "Overdue",
+      "Current": "Current",
+      "No due payroll installments found": "No due payroll installments found",
+      "installments": "installments",
+      "unique loans": "unique loans",
+      "loans": "loans",
+      "Payroll batch repayment completed": "Payroll batch repayment completed"
     },
     "permissions": {
       "actions": {

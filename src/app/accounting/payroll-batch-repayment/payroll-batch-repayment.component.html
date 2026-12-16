@@ -1,0 +1,325 @@
+<!--
+  Copyright since 2025 Mifos Initiative
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+-->
+
+<div class="container mat-typography">
+  <mat-card>
+    <mat-card-content>
+      <form [formGroup]="filterForm" (ngSubmit)="loadDueInstallments()" class="filter-grid">
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.Office' | translate }}</mat-label>
+          <mat-select formControlName="officeId" data-testid="select-office">
+            <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+            @for (office of offices; track office.id) {
+              <mat-option [value]="office.id">{{ office.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.Client Type' | translate }}</mat-label>
+          <mat-select formControlName="clientTypeId" data-testid="select-client-type">
+            <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+            @for (clientType of clientTypes; track clientType.id) {
+              <mat-option [value]="clientType.id">{{ clientType.name }}</mat-option>
+            }
+            <mat-option [value]="unclassifiedClientTypeId">{{ 'labels.inputs.Unclassified' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.Product' | translate }}</mat-label>
+          <mat-select formControlName="productId" data-testid="select-product">
+            <mat-option [value]="null">{{ 'labels.inputs.All' | translate }}</mat-option>
+            @for (product of loanProducts; track product.id) {
+              <mat-option [value]="product.id">{{ product.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.Portfolio' | translate }}</mat-label>
+          <mat-select formControlName="portfolioType" data-testid="select-portfolio">
+            <mat-option value="ALL">{{ 'labels.inputs.All' | translate }}</mat-option>
+            <mat-option value="OWN">{{ 'labels.inputs.Own Portfolio' | translate }}</mat-option>
+            <mat-option value="REDISCOUNTED">{{ 'labels.inputs.Rediscounted Portfolio' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.From Date' | translate }}</mat-label>
+          <input matInput [matDatepicker]="fromDatePicker" formControlName="fromDate" data-testid="input-from-date" />
+          @if (filterForm.get('fromDate')?.value) {
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              data-testid="btn-clear-from-date"
+              [matTooltip]="'labels.buttons.Clear' | translate"
+              (click)="clearDateControl('fromDate')"
+            >
+              <fa-icon icon="times" size="sm"></fa-icon>
+            </button>
+          }
+          <mat-datepicker-toggle matSuffix [for]="fromDatePicker"></mat-datepicker-toggle>
+          <mat-datepicker #fromDatePicker></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>{{ 'labels.inputs.To Date' | translate }}</mat-label>
+          <input matInput [matDatepicker]="toDatePicker" formControlName="toDate" data-testid="input-to-date" />
+          @if (filterForm.get('toDate')?.value) {
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              data-testid="btn-clear-to-date"
+              [matTooltip]="'labels.buttons.Clear' | translate"
+              (click)="clearDateControl('toDate')"
+            >
+              <fa-icon icon="times" size="sm"></fa-icon>
+            </button>
+          }
+          <mat-datepicker-toggle matSuffix [for]="toDatePicker"></mat-datepicker-toggle>
+          <mat-datepicker #toDatePicker></mat-datepicker>
+        </mat-form-field>
+
+        <div class="filter-actions">
+          <button
+            mat-raised-button
+            color="primary"
+            type="submit"
+            data-testid="btn-search-due"
+            [disabled]="isLoadingDue || hasInvalidDateRange"
+          >
+            <fa-icon icon="search" class="m-r-8"></fa-icon>
+            {{ 'labels.buttons.Search' | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="btn-clear-dates"
+            [disabled]="!filterForm.get('fromDate')?.value && !filterForm.get('toDate')?.value"
+            (click)="clearDates()"
+          >
+            <fa-icon icon="times" class="m-r-8"></fa-icon>
+            {{ 'labels.buttons.Clear Dates' | translate }}
+          </button>
+        </div>
+      </form>
+
+      @if (dateRangeError || hasInvalidDateRange) {
+        <div class="date-range-error" data-testid="date-range-error">
+          <fa-icon icon="exclamation-triangle" class="m-r-8"></fa-icon>
+          {{ 'labels.text.From date cannot be after to date' | translate }}
+        </div>
+      }
+
+      @if (isLoadingDue || isSubmittingBatch || isExportingExcel) {
+        <mat-progress-bar mode="indeterminate" class="m-b-12"></mat-progress-bar>
+      }
+
+      <div class="kpi-grid" data-testid="kpi-cards">
+        <div class="kpi-card">
+          <span class="kpi-label">{{ 'labels.inputs.Selected Installments' | translate }}</span>
+          <strong class="kpi-value" data-testid="kpi-selected-installments">{{ selectedCount }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ 'labels.inputs.Unique Loans' | translate }}</span>
+          <strong class="kpi-value" data-testid="kpi-unique-loans">{{ selectedUniqueLoansCount }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">{{ 'labels.inputs.Total Outstanding Selected' | translate }}</span>
+          <strong class="kpi-value" data-testid="kpi-total-outstanding">{{
+            selectedTotalOutstanding | currency: currencyCode : 'symbol-narrow' : '1.2-2'
+          }}</strong>
+        </div>
+        <div class="kpi-card kpi-highlight">
+          <span class="kpi-label">{{ 'labels.inputs.Total Amount to Pay' | translate }}</span>
+          <strong class="kpi-value" data-testid="kpi-total-to-pay">{{
+            selectedTotalAmountToPay | currency: currencyCode : 'symbol-narrow' : '1.2-2'
+          }}</strong>
+        </div>
+      </div>
+
+      <div class="action-toolbar">
+        <div class="validation-hint">
+          @if (selection.selected.length > 0 && !areSelectedAmountsValid) {
+            <span class="invalid-amounts-msg" data-testid="invalid-amounts-msg">
+              <fa-icon icon="exclamation-triangle" class="m-r-8"></fa-icon>
+              {{ 'labels.text.All selected amounts must be greater than zero with up to 2 decimals' | translate }}
+            </span>
+          }
+        </div>
+        <div class="action-buttons">
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="btn-export-excel"
+            [disabled]="selection.selected.length === 0 || isExportingExcel"
+            (click)="exportExcel()"
+          >
+            <fa-icon icon="file-excel" class="m-r-8"></fa-icon>
+            {{ 'labels.buttons.Export Excel' | translate }}
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            data-testid="btn-export-pdf"
+            [disabled]="selection.selected.length === 0"
+            (click)="exportPdf()"
+          >
+            <fa-icon icon="file-pdf" class="m-r-8"></fa-icon>
+            {{ 'labels.buttons.Export PDF' | translate }}
+          </button>
+          <button
+            mat-raised-button
+            color="primary"
+            type="button"
+            *mifosxHasPermission="'REPAYMENT_LOAN'"
+            data-testid="btn-apply-batch-repay"
+            [disabled]="!canApplyBatchRepay"
+            (click)="openBatchRepayDialog()"
+          >
+            <fa-icon icon="money-bill" class="m-r-8"></fa-icon>
+            {{ 'labels.buttons.Apply Batch Repayment' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table mat-table [dataSource]="dueInstallments" class="flex-100" data-testid="payroll-due-table">
+          <ng-container matColumnDef="select">
+            <th mat-header-cell *matHeaderCellDef>
+              <mat-checkbox
+                data-testid="master-checkbox"
+                (change)="$event ? masterToggle() : null"
+                [checked]="selection.hasValue() && isAllSelected()"
+                [indeterminate]="selection.hasValue() && !isAllSelected()"
+                [disabled]="dueInstallments.length === 0"
+              >
+              </mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <mat-checkbox
+                [attr.data-testid]="'row-checkbox-' + row.installmentId"
+                (click)="$event.stopPropagation()"
+                (change)="$event ? toggleRow(row) : null"
+                [checked]="selection.isSelected(row)"
+              >
+              </mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="loanAccountNo">
+            <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Loan Account No' | translate }}</th>
+            <td mat-cell *matCellDef="let row">{{ row.loanAccountNo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="clientName">
+            <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Client Name' | translate }}</th>
+            <td mat-cell *matCellDef="let row">{{ row.clientName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="clientTypeName">
+            <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Client Type' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              {{ row.clientTypeName || ('labels.inputs.Unclassified' | translate) }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="productName">
+            <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Product' | translate }}</th>
+            <td mat-cell *matCellDef="let row">{{ row.productName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="installmentNumber">
+            <th mat-header-cell class="center" *matHeaderCellDef>#</th>
+            <td mat-cell class="center" *matCellDef="let row">{{ row.installmentNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="dueDate">
+            <th mat-header-cell *matHeaderCellDef>{{ 'labels.inputs.Due Date' | translate }}</th>
+            <td mat-cell *matCellDef="let row">{{ row.dueDate | dateFormat }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="principalOutstanding">
+            <th mat-header-cell class="r-amount" *matHeaderCellDef>{{ 'labels.inputs.Principal' | translate }}</th>
+            <td mat-cell class="r-amount" *matCellDef="let row">{{ row.principalOutstanding | formatNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="interestOutstanding">
+            <th mat-header-cell class="r-amount" *matHeaderCellDef>{{ 'labels.inputs.Interest' | translate }}</th>
+            <td mat-cell class="r-amount" *matCellDef="let row">{{ row.interestOutstanding | formatNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="chargesOutstanding">
+            <th mat-header-cell class="r-amount" *matHeaderCellDef>
+              {{ 'labels.inputs.Charges and Penalties' | translate }}
+            </th>
+            <td mat-cell class="r-amount" *matCellDef="let row">{{ row.chargesOutstanding | formatNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="totalOutstanding">
+            <th mat-header-cell class="r-amount" *matHeaderCellDef>
+              {{ 'labels.inputs.Total Outstanding' | translate }}
+            </th>
+            <td mat-cell class="r-amount" *matCellDef="let row">{{ row.totalOutstanding | formatNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="amountToPay">
+            <th mat-header-cell class="r-amount" *matHeaderCellDef>
+              {{ 'labels.inputs.Amount to Pay' | translate }}
+            </th>
+            <td mat-cell class="r-amount" *matCellDef="let row" (click)="$event.stopPropagation()">
+              <div class="amount-input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  class="amount-input"
+                  [class.amount-modified]="isRowAmountModified(row)"
+                  [class.amount-invalid]="!isRowAmountValid(row)"
+                  [attr.data-testid]="'input-amount-' + row.installmentId"
+                  [value]="row.amountToPayRaw"
+                  (input)="updateRowAmount(row, $any($event.target).value)"
+                />
+                @if (isRowAmountModified(row)) {
+                  <span
+                    class="badge-partial"
+                    [matTooltip]="'labels.text.Modified from outstanding installment balance' | translate"
+                    data-testid="badge-modified-amount"
+                  >
+                    *
+                  </span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="overdue">
+            <th mat-header-cell class="center" *matHeaderCellDef>{{ 'labels.inputs.Status' | translate }}</th>
+            <td mat-cell class="center" *matCellDef="let row">
+              @if (row.overdue) {
+                <span class="badge-overdue">{{ 'labels.text.Overdue' | translate }}</span>
+              } @else {
+                <span class="badge-current">{{ 'labels.text.Current' | translate }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns" (click)="toggleRow(row)"></tr>
+        </table>
+
+        @if (!isLoadingDue && dueInstallments.length === 0) {
+          <p class="empty-message">{{ 'labels.text.No due payroll installments found' | translate }}</p>
+        }
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>
